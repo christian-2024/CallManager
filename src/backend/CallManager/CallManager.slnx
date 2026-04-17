@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="CallManager.Domain/CallManager.Domain.csproj" />
+  <Project Path="CallManager.Service/CallManager.Service.csproj" Id="9a285bd0-8637-4f3c-b7f4-e81c515be63b" />
 </Solution>

@@ -1,10 +1,10 @@
 ﻿namespace CallManager.Domain.Enum
 {
-    public enum Status
+    public enum Status : byte
     {
-        Pendente = 1,
-        EmAndamento,
-        Concluido,
-        Cancelado
+        Pending = 1,
+        InProgress,
+        Completed,
+        Canceled
     }
 }

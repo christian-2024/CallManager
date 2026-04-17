@@ -1,6 +1,6 @@
 ﻿using CallManager.Domain.Enum;
 
-namespace CallManager.Domain.Entities.Base
+namespace CallManager.Domain.SeedWork
 {
     public class EntityBase
     {

@@ -1,7 +1,7 @@
 ﻿namespace CallManager.Domain.Enum
 
 {
-    public enum Situation
+    public enum Situation : byte
     {
         Active = 1,
         Inactive,
