@@ -3,7 +3,7 @@ using CallManager.Domain.SeedWork;
 
 namespace CallManager.Domain.Entities
 {
-    public class TaskManager : EntityBase
+    public class Ticket : EntityBase
     {
         ///<summary>
         /// Empresa

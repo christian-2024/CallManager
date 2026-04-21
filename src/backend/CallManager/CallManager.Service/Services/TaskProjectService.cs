@@ -14,7 +14,7 @@ namespace CallManager.Service.Services
             _taskRepository = taskRepository;
         }
 
-        public async Task<TaskManager> CreateAsync(TaskManager entity)
+        public async Task<Ticket> CreateAsync(Ticket entity)
         {
             if (string.IsNullOrWhiteSpace(entity.Enterprise))
                 throw new ArgumentException("Enterprise is required."); //Empresa é obrigatória.
@@ -45,18 +45,18 @@ namespace CallManager.Service.Services
             return true;
         }
 
-        public async Task<IEnumerable<TaskManager>> GetAllActiveAsync()
+        public async Task<IEnumerable<Ticket>> GetAllActiveAsync()
         {
             //Só retorna as tarefaz ativas.
             return await _taskRepository.GetAllAsync(t => t.Situation == Situation.Active);
         }
 
-        public async Task<TaskManager> GetByIdAsync(long id)
+        public async Task<Ticket> GetByIdAsync(long id)
         {
             return await _taskRepository.GetByIdAsync(id);
         }
 
-        public async Task<TaskManager> UpdateAsync(TaskManager entity)
+        public async Task<Ticket> UpdateAsync(Ticket entity)
         {
             var existingTask = await _taskRepository.GetByIdAsync(entity.Id);
 
@@ -75,9 +75,9 @@ namespace CallManager.Service.Services
             return await _taskRepository.UpdateAsync(existingTask);
         }
 
-        public async Task<bool> ValidateAsync(TaskManager entity)
+        public async Task<bool> ValidateAsync(Ticket entity)
         {
-            var existingTask = await _taskRepository.GetByIdAsync(t =>
+            var existingTask = await _taskRepository.GetAllAsync(t =>
                 t.Enterprise == entity.Enterprise &&
                 t.Description == entity.Description &&
                 t.Id != entity.Id);
