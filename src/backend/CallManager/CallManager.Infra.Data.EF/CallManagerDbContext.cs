@@ -1,4 +1,5 @@
 ﻿using CallManager.Domain.Entities;
+using CallManager.Infra.Data.EF.Mapping;
 using Microsoft.EntityFrameworkCore;
 
 namespace CallManager.Infra.Data.EF
@@ -19,7 +20,7 @@ namespace CallManager.Infra.Data.EF
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.ApplyConfigurationsFromAssembly(typeof(CallManagerMapping).Assembly);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(CompanyMap).Assembly);
         }
     }
 }

@@ -3,7 +3,7 @@ using CallManager.Domain.SeedWork;
 
 namespace CallManager.Domain.Interfaces.Repositories
 {
-    public interface ITaskRepository : IRepositoryBase<Ticket>
+    public interface ITicketRepository : IRepositoryBase<Ticket>
     {
     }
 }

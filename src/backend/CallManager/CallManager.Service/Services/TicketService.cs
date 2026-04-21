@@ -5,13 +5,13 @@ using CallManager.Domain.Interfaces.Services;
 
 namespace CallManager.Service.Services
 {
-    public class TaskProjectService : ITaskService
+    public class TicketService : ITicketService
     {
-        private readonly ITaskRepository _taskRepository;
+        private readonly ITicketRepository _ticketRepository;
 
-        public TaskProjectService(ITaskRepository taskRepository)
+        public TicketService(ITicketRepository ticketRepository)
         {
-            _taskRepository = taskRepository;
+            _ticketRepository = ticketRepository;
         }
 
         public async Task<Ticket> CreateAsync(Ticket entity)
@@ -29,36 +29,36 @@ namespace CallManager.Service.Services
             await ValidateAsync(entity);
 
             // chama repositorio oara salvar
-            return await _taskRepository.AddAsync(entity);
+            return await _ticketRepository.AddAsync(entity);
         }
 
         public async Task<bool> DeleteAsync(long id)
         {
-            var task = await _taskRepository.GetByIdAsync(id);
+            var task = await _ticketRepository.GetByIdAsync(id);
 
             if (task == null) return false;
 
             task.Situation = Situation.Deleted;
             task.DateModified = DateTime.UtcNow;
 
-            await _taskRepository.UpdateAsync(task);
+            await _ticketRepository.UpdateAsync(task);
             return true;
         }
 
         public async Task<IEnumerable<Ticket>> GetAllActiveAsync()
         {
             //Só retorna as tarefaz ativas.
-            return await _taskRepository.GetAllAsync(t => t.Situation == Situation.Active);
+            return await _ticketRepository.GetAllAsync(t => t.Situation == Situation.Active);
         }
 
         public async Task<Ticket> GetByIdAsync(long id)
         {
-            return await _taskRepository.GetByIdAsync(id);
+            return await _ticketRepository.GetByIdAsync(id);
         }
 
         public async Task<Ticket> UpdateAsync(Ticket entity)
         {
-            var existingTask = await _taskRepository.GetByIdAsync(entity.Id);
+            var existingTask = await _ticketRepository.GetByIdAsync(entity.Id);
 
             if (existingTask == null)
                 throw new KeyNotFoundException("Task not found."); //Tarefa não encontrada.
@@ -72,12 +72,12 @@ namespace CallManager.Service.Services
 
             await ValidateAsync(existingTask);
 
-            return await _taskRepository.UpdateAsync(existingTask);
+            return await _ticketRepository.UpdateAsync(existingTask);
         }
 
         public async Task<bool> ValidateAsync(Ticket entity)
         {
-            var existingTask = await _taskRepository.GetAllAsync(t =>
+            var existingTask = await _ticketRepository.GetAllAsync(t =>
                 t.Enterprise == entity.Enterprise &&
                 t.Description == entity.Description &&
                 t.Id != entity.Id);
