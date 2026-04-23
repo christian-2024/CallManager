@@ -2,9 +2,9 @@
 {
     public enum Status : byte
     {
-        Pending = 1,
-        InProgress,
-        Completed,
+        Open = 1,
+        CompletedByTechnician,
+        CompletedBySupervisor,
         Canceled
     }
 }

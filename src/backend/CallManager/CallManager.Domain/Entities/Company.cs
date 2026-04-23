@@ -5,6 +5,7 @@ namespace CallManager.Domain.Entities
     public class Company : EntityBase
     {
         public string CompanyName { get; set; }
+        public string SocialReason { get; set; }
         public string Address { get; set; }
         public string Number { get; set; }
         public string Complement { get; set; }
@@ -14,5 +15,10 @@ namespace CallManager.Domain.Entities
         public string PhoneFirst { get; set; }
         public string PhoneSecond { get; set; }
         public string Email { get; set; }
+
+        //Relacionamento
+        public long CityId { get; set; }
+
+        public virtual City City { get; set; }
     }
 }

@@ -55,7 +55,7 @@ const Index = () => {
 
           <div className="space-y-3">
             <h1 className="text-4xl font-bold tracking-tight text-foreground">
-              Bem-vindo ao Gerenciador de Tarefas
+              Sistema Corporativo de Gerenciamento de Tarefas
             </h1>
             <p className="text-muted-foreground text-lg">
               Faça login para acessar sua área principal e acompanhar suas tarefas.

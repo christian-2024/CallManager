@@ -23,7 +23,7 @@ namespace CallManager.Service.Services
                 throw new ArgumentException("Description is required."); //Descrição é obrigatório.
 
             entity.DateCreated = DateTime.UtcNow;
-            entity.Status = Domain.Enum.Status.Pending;
+            entity.Status = Domain.Enum.Status.Open;
             entity.Situation = Domain.Enum.Situation.Active;
 
             await ValidateAsync(entity);
@@ -63,8 +63,8 @@ namespace CallManager.Service.Services
             if (existingTask == null)
                 throw new KeyNotFoundException("Task not found."); //Tarefa não encontrada.
 
-            if (existingTask.Status == Status.Completed)
-                throw new InvalidOperationException("Cannot update a completed task."); //Não é possível atualizar uma tarefa concluída.
+            if (existingTask.Status == Status.CompletedBySupervisor)
+                throw new InvalidOperationException("Cannot update a completed task and supervisor."); //Não é possível atualizar uma tarefa concluída pelo Supervisor.
 
             existingTask.Description = entity.Description;
             existingTask.DateModified = DateTime.UtcNow;

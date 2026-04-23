@@ -7,6 +7,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Main from "./pages/Main";
 import Menu from "./pages/Menu";
+import Companies from "./pages/Companies";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,14 @@ const App = () => (
             element={(
               <ProtectedRoute>
                 <Menu />
+              </ProtectedRoute>
+            )}
+          />
+          <Route
+            path="/companies"
+            element={(
+              <ProtectedRoute>
+                <Companies />
               </ProtectedRoute>
             )}
           />

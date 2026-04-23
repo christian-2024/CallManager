@@ -27,6 +27,8 @@ const taskSchema = z.object({
     .min(1, "Título é obrigatório")
     .max(100, "Título deve ter no máximo 100 caracteres"),
   descricao: z.string().optional(),
+  titulo: z.string().optional(),
+  tecnico: z.number().optional(),
   status: z.nativeEnum(TaskStatus),
   dataCriacao: z.string().optional(),
 });
@@ -48,6 +50,8 @@ export const TaskForm = ({ task, onSubmit, onCancel }: TaskFormProps) => {
     resolver: zodResolver(taskSchema),
     defaultValues: {
       empresa: task?.empresa || "",
+      titulo: task?.titulo || "",
+      tecnico: task?.tecnico ?? undefined,
       descricao: task?.descricao || "",
       status: task?.status ?? TaskStatus.Pendente,
       dataCriacao: formatToHTMLDate(task?.dataCriacao) || new Date().toISOString().split('T')[0],
@@ -75,20 +79,20 @@ export const TaskForm = ({ task, onSubmit, onCancel }: TaskFormProps) => {
           name="empresa"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Empresa *</FormLabel>
+              <FormLabel>Cliente *</FormLabel>
               <Select
                 onValueChange={(value) => field.onChange(Number(value))}
                 value={field.value?.toString()}
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione a empresa" />
+                    <SelectValue placeholder="Selecione o cliente" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent className="bg-popover z-50">
-                  <SelectItem value="0">Empresa A</SelectItem>
-                  <SelectItem value="1">Empresa B</SelectItem>
-                  <SelectItem value="2">Empresa C</SelectItem>
+                  <SelectItem value="0">Cliente A</SelectItem>
+                  <SelectItem value="1">Cliente B</SelectItem>
+                  <SelectItem value="2">Cliente C</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -97,6 +101,49 @@ export const TaskForm = ({ task, onSubmit, onCancel }: TaskFormProps) => {
         />
 
         <FormField
+          control={form.control}
+          name="titulo"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Título</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder="Digite o título da tarefa"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="tecnico"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Técnico *</FormLabel>
+              <Select
+                onValueChange={(value) => field.onChange(Number(value))}
+                value={field.value?.toString()}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o técnico" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="0">Técnico A</SelectItem>
+                  <SelectItem value="1">Técnico B</SelectItem>
+                  <SelectItem value="2">Técnico C</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+         <FormField
           control={form.control}
           name="descricao"
           render={({ field }) => (
@@ -130,9 +177,9 @@ export const TaskForm = ({ task, onSubmit, onCancel }: TaskFormProps) => {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent className="bg-popover z-50">
-                  <SelectItem value="0">Pendente</SelectItem>
-                  <SelectItem value="1">Em Progresso</SelectItem>
-                  <SelectItem value="2">Concluída</SelectItem>
+                  <SelectItem value="0">Em Aberto</SelectItem>
+                  <SelectItem value="1">Concluído pelo Técnico</SelectItem>
+                  <SelectItem value="2">Concluído pelo Supervisor</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />

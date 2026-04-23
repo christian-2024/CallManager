@@ -8,7 +8,41 @@ namespace CallManager.Infra.Data.EF.Mapping
     {
         public void Configure(EntityTypeBuilder<Company> builder)
         {
-            throw new NotImplementedException();
+            builder.ToTable("Company");
+
+            builder.HasKey(u => u.Id);
+
+            #region Default
+
+            builder.Property(u => u.DateCreated);
+            builder.Property(u => u.UserIdCreated).HasMaxLength(50);
+
+            builder.Property(u => u.DateModified);
+            builder.Property(u => u.UserIdModified).HasMaxLength(50);
+
+            builder.Property(u => u.DateDeleted);
+            builder.Property(u => u.UserIdDeleted).HasMaxLength(50);
+
+            //Enum
+            builder.Property(u => u.Situation).IsRequired().HasDefaultValueSql("0");
+
+            #endregion Default
+
+            builder.Property(u => u.Cnpj).HasMaxLength(18).IsRequired();
+
+            builder.Property(u => u.CompanyName).HasMaxLength(100).IsRequired();
+
+            builder.Property(u => u.Address).HasMaxLength(50).IsRequired();
+
+            builder.Property(u => u.Number).HasMaxLength(8).IsRequired();
+
+            builder.Property(u => u.Complement).HasMaxLength(10).IsRequired();
+
+            builder.Property(u => u.ZipCode).HasMaxLength(9).IsRequired();
+
+            builder.Property(u => u.PhoneFirst).HasMaxLength(15).IsRequired();
+
+            builder.Property(u => u.PhoneSecond).HasMaxLength(15);
         }
     }
 }

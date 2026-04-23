@@ -20,6 +20,6 @@ namespace CallManager.Domain.Entities
         /// </summary>
         public DateTime? DateConclusion { get; set; }
 
-        public Status Status { get; set; } = Status.Pending;
+        public Status Status { get; set; } = Status.Open;
     }
 }

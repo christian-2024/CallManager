@@ -8,6 +8,8 @@ export interface Task {
   id: number;
   empresa: string;
   descricao?: string;
+  titulo?: string;
+  tecnico?: number;
   dataCriacao: string;
   dataConclusao?: string;
   status: TaskStatus;
@@ -16,6 +18,8 @@ export interface Task {
 export interface CreateTaskDto {
   empresa: string;
   descricao?: string;
+  titulo?: string;
+  tecnico?: number;
   status: TaskStatus;
 }
 
@@ -23,6 +27,8 @@ export interface UpdateTaskDto {
   id: number;
   empresa: string;
   descricao?: string;
+  titulo?: string;
+  tecnico?: number;
   dataConclusao?: string;
   status: TaskStatus;
 }

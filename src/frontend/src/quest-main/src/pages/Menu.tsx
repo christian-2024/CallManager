@@ -35,7 +35,7 @@ const Menu: React.FC = () => {
           <CardContent>
             <div className="flex flex-col gap-4">
               <Button variant="outline" className="justify-start gap-2" onClick={() => navigate("/usuarios")}> <Users className="h-5 w-5" /> Incluir Usuários </Button>
-              <Button variant="outline" className="justify-start gap-2" onClick={() => navigate("/empresas")}> <Building2 className="h-5 w-5" /> Incluir Empresas </Button>
+              <Button variant="outline" className="justify-start gap-2" onClick={() => navigate("/companies")}> <Building2 className="h-5 w-5" /> Incluir Empresas </Button>
               <Button variant="outline" className="justify-start gap-2" onClick={() => navigate("/produtos")}> <Package className="h-5 w-5" /> Incluir Produtos de TI </Button>
               <Button variant="outline" className="justify-start gap-2" onClick={() => navigate("/main")}> <ListChecks className="h-5 w-5" /> Abrir Gerenciador de Tarefas </Button>
               <Button variant="destructive" className="justify-start gap-2" onClick={() => { authStorage.clearSession(); navigate("/", { replace: true });}}> Sair </Button>

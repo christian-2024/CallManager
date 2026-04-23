@@ -44,7 +44,7 @@ namespace CallManager.Infra.Data.EF.Mapping
                 .HasColumnType("tinyint")
                 .IsRequired()
                 .HasConversion<byte>()
-                .HasComment("Status: 0=Pendente, 1=EmProgresso, 2=Concluída");
+                .HasComment("Status: 0=Em Aberto, 1=Concluído pelo Técnico, 2=Concluido pelo Supervisor");
         }
     }
 }

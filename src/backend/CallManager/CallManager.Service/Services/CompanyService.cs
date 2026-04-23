@@ -25,9 +25,6 @@ namespace CallManager.Service.Services
             if (string.IsNullOrWhiteSpace(entity.Address))
                 throw new ArgumentException("Address is required."); //Endereço é obrigatório.
 
-            if (string.IsNullOrWhiteSpace(entity.PhoneFirst))
-                throw new ArgumentException("Phone is required."); //Telefone é obrigatório.
-
             entity.DateCreated = DateTime.UtcNow;
             entity.Situation = Domain.Enum.Situation.Active;
 

@@ -1,12 +1,22 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { taskService } from "@/services/taskService";
 import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto } from "@/types/task";
-import { TaskCard } from "@/components/TaskCard";
-import { TaskForm } from "@/components/TaskForm";
-import { StatusFilter } from "@/components/StatusFilter";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authStorage } from "@/lib/auth";
 import {
   Dialog,
@@ -25,14 +35,187 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { LogOut, Plus, ListTodo } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { LogOut, Plus, ListTodo, Pencil, Trash2, Menu, X } from "lucide-react";
 import { toast } from "sonner";
 
+type TaskViewFilter = "all" | "open" | "closed";
+type RequestTab = "principal" | "servicos" | "materiais";
+
+type MaterialItem = {
+  id: number;
+  code: string;
+  description: string;
+  quantity: string;
+  unitValue: string;
+};
+
+type RequestFormState = {
+  empresa: string;
+  titulo: string;
+  tecnicoNome: string;
+  ocorrencia: string;
+  servicosExecutados: string;
+  materiais: MaterialItem[];
+};
+
+const DESCRIPTION_LABELS = {
+  technician: "Técnico:",
+  occurrence: "Ocorrência:",
+  services: "Serviços executados:",
+  materials: "Materiais:",
+} as const;
+
+const createEmptyMaterial = (id: number): MaterialItem => ({
+  id,
+  code: "",
+  description: "",
+  quantity: "",
+  unitValue: "",
+});
+
+const createEmptyRequestForm = (): RequestFormState => ({
+  empresa: "",
+  titulo: "",
+  tecnicoNome: "",
+  ocorrencia: "",
+  servicosExecutados: "",
+  materiais: [createEmptyMaterial(1)],
+});
+
+const parseCurrencyInput = (value: string) => {
+  const normalized = value.replace(/\./g, "").replace(",", ".").trim();
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
+const parseQuantityInput = (value: string) => {
+  const normalized = value.replace(",", ".").trim();
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(value);
+
+const getMaterialTotal = (material: MaterialItem) =>
+  parseQuantityInput(material.quantity) * parseCurrencyInput(material.unitValue);
+
+const hasMaterialContent = (material: MaterialItem) =>
+  [material.code, material.description, material.quantity, material.unitValue].some((value) =>
+    value.trim().length > 0,
+  );
+
+const serializeDescription = (form: RequestFormState) => {
+  const materials = form.materiais
+    .filter(hasMaterialContent)
+    .map((material) => {
+      const totalItem = getMaterialTotal(material);
+      return [
+        material.code.trim(),
+        material.description.trim(),
+        material.quantity.trim(),
+        material.unitValue.trim(),
+        totalItem.toFixed(2),
+      ].join(" | ");
+    })
+    .join("\n");
+
+  return [
+    form.tecnicoNome.trim() && `${DESCRIPTION_LABELS.technician} ${form.tecnicoNome.trim()}`,
+    form.ocorrencia.trim() && `${DESCRIPTION_LABELS.occurrence}\n${form.ocorrencia.trim()}`,
+    form.servicosExecutados.trim() && `${DESCRIPTION_LABELS.services}\n${form.servicosExecutados.trim()}`,
+    materials && `${DESCRIPTION_LABELS.materials}\n${materials}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+};
+
+const extractSectionContent = (description: string, label: string, nextLabels: string[]) => {
+  const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const nextLabelPattern = nextLabels
+    .map((nextLabel) => nextLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+  const pattern = nextLabelPattern
+    ? new RegExp(`${escapedLabel}\\n?([\\s\\S]*?)(?=\\n\\n(?:${nextLabelPattern})|$)`)
+    : new RegExp(`${escapedLabel}\\n?([\\s\\S]*)$`);
+
+  return description.match(pattern)?.[1]?.trim() ?? "";
+};
+
+const parseMaterials = (materialsBlock: string): MaterialItem[] => {
+  const rows = materialsBlock
+    .split("\n")
+    .map((line, index) => {
+      const [code = "", description = "", quantity = "", unitValue = ""] = line
+        .split("|")
+        .map((part) => part.trim());
+
+      if (![code, description, quantity, unitValue].some(Boolean)) {
+        return null;
+      }
+
+      return {
+        id: index + 1,
+        code,
+        description,
+        quantity,
+        unitValue,
+      };
+    })
+    .filter((item): item is MaterialItem => item !== null);
+
+  return rows.length > 0 ? rows : [createEmptyMaterial(1)];
+};
+
+const parseTaskToForm = (task?: Task): RequestFormState => {
+  if (!task) {
+    return createEmptyRequestForm();
+  }
+
+  const description = task.descricao || "";
+  const tecnicoNome = description.includes(DESCRIPTION_LABELS.technician)
+    ? extractSectionContent(description, DESCRIPTION_LABELS.technician, [
+        DESCRIPTION_LABELS.occurrence,
+        DESCRIPTION_LABELS.services,
+        DESCRIPTION_LABELS.materials,
+      ]).replace(/^:/, "").trim()
+    : "";
+  const ocorrencia = description.includes(DESCRIPTION_LABELS.occurrence)
+    ? extractSectionContent(description, DESCRIPTION_LABELS.occurrence, [
+        DESCRIPTION_LABELS.services,
+        DESCRIPTION_LABELS.materials,
+      ])
+    : description;
+  const servicosExecutados = description.includes(DESCRIPTION_LABELS.services)
+    ? extractSectionContent(description, DESCRIPTION_LABELS.services, [DESCRIPTION_LABELS.materials])
+    : "";
+  const materiais = description.includes(DESCRIPTION_LABELS.materials)
+    ? parseMaterials(extractSectionContent(description, DESCRIPTION_LABELS.materials, []))
+    : [createEmptyMaterial(1)];
+
+  return {
+    empresa: task.empresa || "",
+    titulo: task.titulo || "",
+    tecnicoNome,
+    ocorrencia,
+    servicosExecutados,
+    materiais,
+  };
+};
+
 const Main = () => {
-  const [selectedStatus, setSelectedStatus] = useState<TaskStatus | "all">("all");
+  const [selectedView, setSelectedView] = useState<TaskViewFilter>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>();
   const [deletingTaskId, setDeletingTaskId] = useState<number | null>(null);
+  const [activeRequestTab, setActiveRequestTab] = useState<RequestTab>("principal");
+  const [requestForm, setRequestForm] = useState<RequestFormState>(createEmptyRequestForm);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,10 +263,43 @@ const Main = () => {
     },
   });
 
-  const filteredTasks =
-    selectedStatus === "all"
-      ? tasks
-      : tasks.filter((task) => task.status === selectedStatus);
+  const openTasks = useMemo(
+    () => tasks.filter((task) => task.status !== TaskStatus.Concluida),
+    [tasks],
+  );
+
+  const closedTasks = useMemo(
+    () => tasks.filter((task) => task.status === TaskStatus.Concluida),
+    [tasks],
+  );
+
+  const filteredTasks = useMemo(() => {
+    if (selectedView === "open") return openTasks;
+    if (selectedView === "closed") return closedTasks;
+    return tasks;
+  }, [closedTasks, openTasks, selectedView, tasks]);
+
+  const formatDate = (date?: string) => {
+    if (!date) return "-";
+    return format(new Date(date), "dd/MM/yyyy", { locale: ptBR });
+  };
+
+  const filterOptions: Array<{ key: TaskViewFilter; label: string; count: number }> = [
+    { key: "all", label: "Todos", count: tasks.length },
+    { key: "open", label: "Abertos", count: openTasks.length },
+    { key: "closed", label: "Fechados", count: closedTasks.length },
+  ];
+
+  const requestMaterialsTotal = useMemo(
+    () => requestForm.materiais.reduce((sum, material) => sum + getMaterialTotal(material), 0),
+    [requestForm.materiais],
+  );
+
+  useEffect(() => {
+    if (!isDialogOpen) return;
+    setRequestForm(parseTaskToForm(editingTask));
+    setActiveRequestTab("principal");
+  }, [editingTask, isDialogOpen]);
 
   const handleCreateTask = (data: CreateTaskDto) => {
     createMutation.mutate(data);
@@ -111,12 +327,94 @@ const Main = () => {
   const handleDialogClose = () => {
     setIsDialogOpen(false);
     setEditingTask(undefined);
+    setRequestForm(createEmptyRequestForm());
+    setActiveRequestTab("principal");
+  };
+
+  const updateRequestField = <K extends keyof Omit<RequestFormState, "materiais">>(
+    field: K,
+    value: RequestFormState[K],
+  ) => {
+    setRequestForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  };
+
+  const updateMaterialField = (
+    materialId: number,
+    field: keyof Omit<MaterialItem, "id">,
+    value: string,
+  ) => {
+    setRequestForm((current) => ({
+      ...current,
+      materiais: current.materiais.map((material) =>
+        material.id === materialId ? { ...material, [field]: value } : material,
+      ),
+    }));
+  };
+
+  const handleAddMaterial = () => {
+    setRequestForm((current) => ({
+      ...current,
+      materiais: [...current.materiais, createEmptyMaterial(Date.now())],
+    }));
+  };
+
+  const handleRemoveMaterial = (materialId: number) => {
+    setRequestForm((current) => {
+      const nextMaterials = current.materiais.filter((material) => material.id !== materialId);
+
+      return {
+        ...current,
+        materiais: nextMaterials.length > 0 ? nextMaterials : [createEmptyMaterial(Date.now())],
+      };
+    });
+  };
+
+  const handleRequestSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!requestForm.empresa.trim()) {
+      setActiveRequestTab("principal");
+      toast.error("Informe o cliente.");
+      return;
+    }
+
+    if (!requestForm.titulo.trim()) {
+      setActiveRequestTab("principal");
+      toast.error("Informe o título.");
+      return;
+    }
+
+    const payloadBase = {
+      empresa: requestForm.empresa.trim(),
+      titulo: requestForm.titulo.trim(),
+      descricao: serializeDescription(requestForm),
+      tecnico: editingTask?.tecnico,
+      status: editingTask?.status ?? TaskStatus.Pendente,
+    };
+
+    if (editingTask) {
+      handleUpdateTask({
+        id: editingTask.id,
+        ...payloadBase,
+        dataConclusao: editingTask.dataConclusao,
+      });
+      return;
+    }
+
+    handleCreateTask(payloadBase);
   };
 
   const handleLogout = () => {
     authStorage.clearSession();
     toast.success("Sessão encerrada com sucesso!");
     navigate("/", { replace: true });
+  };
+
+  const handleMenu = () => {
+    navigate("/menu");
   };
 
   return (
@@ -127,11 +425,11 @@ const Main = () => {
             <div className="flex items-center gap-3 mb-2">
               <ListTodo className="w-10 h-10 text-primary" />
               <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                Gerenciador de Tarefas
+                Requisição de Serviços Técnicos
               </h1>
             </div>
             <p className="text-muted-foreground text-lg">
-              Organize e acompanhe suas tarefas de forma eficiente
+              Acompanhe chamados abertos e fechados em uma visualização única
             </p>
             {session?.name && (
               <p className="text-sm text-muted-foreground mt-2">
@@ -139,70 +437,312 @@ const Main = () => {
               </p>
             )}
           </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleMenu}>
+              <Menu className="w-4 h-4" />
+              Menu
+            </Button>
 
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="w-4 h-4" />
-            Sair
-          </Button>
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="w-4 h-4" />
+              Sair
+            </Button>
+          </div>
         </div>
 
-        <div className="mb-8 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-          <StatusFilter
-            selectedStatus={selectedStatus}
-            onStatusChange={setSelectedStatus}
-          />
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Total
+            </p>
+            <p className="mt-1 text-3xl font-bold">{tasks.length}</p>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Abertos
+            </p>
+            <p className="mt-1 text-3xl font-bold text-warning">{openTasks.length}</p>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Fechados
+            </p>
+            <p className="mt-1 text-3xl font-bold text-success">{closedTasks.length}</p>
+          </div>
+        </div>
+
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {filterOptions.map((option) => (
+              <Button
+                key={option.key}
+                variant={selectedView === option.key ? "default" : "outline"}
+                onClick={() => setSelectedView(option.key)}
+                className={cn("rounded-full", selectedView === option.key && "shadow-md")}
+              >
+                {option.label} ({option.count})
+              </Button>
+            ))}
+          </div>
           <Button
             onClick={() => setIsDialogOpen(true)}
             size="lg"
             className="shadow-md hover:shadow-lg transition-all"
           >
             <Plus className="w-5 h-5 mr-2" />
-            Nova Tarefa
+            Incluir Requisição
           </Button>
         </div>
 
         {isLoading ? (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">Carregando tarefas...</p>
+            <p className="text-muted-foreground">Carregando requisições...</p>
           </div>
         ) : filteredTasks.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-muted-foreground text-lg">
-              {selectedStatus === "all"
-                ? "Nenhuma tarefa encontrada. Crie sua primeira tarefa!"
-                : "Nenhuma tarefa encontrada com este filtro."}
+              Nenhuma requisição encontrada para este filtro.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                onEdit={handleEditTask}
-                onDelete={handleDeleteTask}
-              />
-            ))}
+          <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[90px]">ID</TableHead>
+                  <TableHead className="min-w-[280px]">Descrição</TableHead>
+                  <TableHead>Empresa</TableHead>
+                  <TableHead className="w-[140px]">Abertura</TableHead>
+                  <TableHead className="w-[140px]">Conclusão</TableHead>
+                  <TableHead className="w-[160px]">Status</TableHead>
+                  <TableHead className="w-[160px] text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredTasks.map((task) => (
+                  <TableRow key={task.id}>
+                    <TableCell className="font-semibold">#{task.id}</TableCell>
+                    <TableCell>
+                      <p className="line-clamp-2 text-sm">
+                        {task.descricao || "Sem descrição"}
+                      </p>
+                    </TableCell>
+                    <TableCell>{task.empresa || "Não informado"}</TableCell>
+                    <TableCell>{formatDate(task.dataCriacao)}</TableCell>
+                    <TableCell>{formatDate(task.dataConclusao)}</TableCell>
+                    <TableCell>
+                      <StatusBadge status={task.status} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => handleEditTask(task)}
+                          aria-label="Editar chamado"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="icon"
+                          onClick={() => handleDeleteTask(task.id)}
+                          aria-label="Excluir chamado"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         )}
 
         <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[940px]">
             <DialogHeader>
               <DialogTitle>
-                {editingTask ? "Editar Tarefa" : "Nova Tarefa"}
+                {editingTask ? "Editar Requisição" : "Nova Requisição"}
               </DialogTitle>
               <DialogDescription>
                 {editingTask
-                  ? "Atualize as informações da tarefa."
-                  : "Preencha as informações para criar uma nova tarefa."}
+                  ? "Atualize as informações da requisição."
+                  : "Preencha as informações para criar uma nova requisição."}
               </DialogDescription>
             </DialogHeader>
-            <TaskForm
-              task={editingTask}
-              onSubmit={editingTask ? handleUpdateTask : handleCreateTask}
-              onCancel={handleDialogClose}
-            />
+            <form onSubmit={handleRequestSubmit} className="space-y-6">
+              <Tabs value={activeRequestTab} onValueChange={(value) => setActiveRequestTab(value as RequestTab)}>
+                <TabsList className="grid h-auto w-full grid-cols-1 gap-2 bg-transparent p-0 sm:grid-cols-3">
+                  <TabsTrigger value="principal" className="rounded-md border border-border px-4 py-3 data-[state=active]:border-primary">
+                    Principal
+                  </TabsTrigger>
+                  <TabsTrigger value="servicos" className="rounded-md border border-border px-4 py-3 data-[state=active]:border-primary">
+                    Serviço Executado
+                  </TabsTrigger>
+                  <TabsTrigger value="materiais" className="rounded-md border border-border px-4 py-3 data-[state=active]:border-primary">
+                    Materiais
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="principal" className="mt-6 space-y-5">
+                  <div className="grid gap-5 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="cliente">Cliente</Label>
+                      <Input
+                        id="cliente"
+                        placeholder="Digite o nome do cliente"
+                        value={requestForm.empresa}
+                        onChange={(event) => updateRequestField("empresa", event.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="titulo">Título</Label>
+                      <Input
+                        id="titulo"
+                        placeholder="Digite o título da requisição"
+                        value={requestForm.titulo}
+                        onChange={(event) => updateRequestField("titulo", event.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="tecnico-nome">Nome do técnico</Label>
+                    <Input
+                      id="tecnico-nome"
+                      placeholder="Digite o nome do técnico"
+                      value={requestForm.tecnicoNome}
+                      onChange={(event) => updateRequestField("tecnicoNome", event.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="ocorrencia">Ocorrência</Label>
+                    <Textarea
+                      id="ocorrencia"
+                      placeholder="Descreva a ocorrência"
+                      className="min-h-36 resize-y"
+                      value={requestForm.ocorrencia}
+                      onChange={(event) => updateRequestField("ocorrencia", event.target.value)}
+                    />
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="servicos" className="mt-6 space-y-2">
+                  <Label htmlFor="servicos-executados">Serviços executados</Label>
+                  <Textarea
+                    id="servicos-executados"
+                    placeholder="Descreva o que foi executado"
+                    className="min-h-64 resize-y"
+                    value={requestForm.servicosExecutados}
+                    onChange={(event) => updateRequestField("servicosExecutados", event.target.value)}
+                  />
+                </TabsContent>
+
+                <TabsContent value="materiais" className="mt-6 space-y-4">
+                  <div className="overflow-hidden rounded-xl border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[140px]">Cod</TableHead>
+                          <TableHead className="min-w-[220px]">Descrição</TableHead>
+                          <TableHead className="w-[110px]">Qtde</TableHead>
+                          <TableHead className="w-[150px]">Valor unitário</TableHead>
+                          <TableHead className="w-[150px]">Total item</TableHead>
+                          <TableHead className="w-[80px] text-right">Ação</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {requestForm.materiais.map((material) => (
+                          <TableRow key={material.id}>
+                            <TableCell>
+                              <Input
+                                placeholder="Código"
+                                value={material.code}
+                                onChange={(event) =>
+                                  updateMaterialField(material.id, "code", event.target.value)
+                                }
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                placeholder="Descrição do material"
+                                value={material.description}
+                                onChange={(event) =>
+                                  updateMaterialField(material.id, "description", event.target.value)
+                                }
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                inputMode="decimal"
+                                placeholder="0"
+                                value={material.quantity}
+                                onChange={(event) =>
+                                  updateMaterialField(material.id, "quantity", event.target.value)
+                                }
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                inputMode="decimal"
+                                placeholder="0,00"
+                                value={material.unitValue}
+                                onChange={(event) =>
+                                  updateMaterialField(material.id, "unitValue", event.target.value)
+                                }
+                              />
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {formatCurrency(getMaterialTotal(material))}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex justify-end">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleRemoveMaterial(material.id)}
+                                  aria-label="Remover material"
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <Button type="button" variant="outline" onClick={handleAddMaterial}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Adicionar material
+                    </Button>
+                    <div className="rounded-lg border bg-muted/30 px-4 py-3 text-sm">
+                      <span className="text-muted-foreground">Valor total</span>
+                      <p className="text-lg font-semibold">{formatCurrency(requestMaterialsTotal)}</p>
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              <div className="flex justify-end gap-3">
+                <Button type="button" variant="outline" onClick={handleDialogClose}>
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                >
+                  {editingTask ? "Atualizar Requisição" : "Criar Requisição"}
+                </Button>
+              </div>
+            </form>
           </DialogContent>
         </Dialog>
 
@@ -214,7 +754,7 @@ const Main = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
               <AlertDialogDescription>
-                Tem certeza que deseja excluir esta tarefa? Esta ação não pode ser
+                Tem certeza que deseja excluir esta requisição? Esta ação não pode ser
                 desfeita.
               </AlertDialogDescription>
             </AlertDialogHeader>
