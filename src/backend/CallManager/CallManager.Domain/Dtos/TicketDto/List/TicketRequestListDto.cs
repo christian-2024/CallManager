@@ -1,9 +1,9 @@
 ﻿using CallManager.Domain.Enum;
 using CallManager.Domain.SeedWork;
 
-namespace CallManager.Domain.Dtos.CallTaskDto.List
+namespace CallManager.Domain.Dtos.TicketDto.List
 {
-    public class CallTaskRequestListDto : BaseRequestDto
+    public class TicketRequestListDto : BaseRequestDto
     {
         public string Enterprise { get; set; }
         public Status Status { get; set; }
