@@ -2,16 +2,21 @@
 using CallManager.Domain.Enum;
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Domain.Interfaces.Services;
+using FluentValidation;
+using FluentValidation.Results;
+using System.Linq.Expressions;
 
 namespace CallManager.Service.Services
 {
     public class CompanyService : ICompanyService
     {
         private readonly ICompanyRepository _companyRepository;
+        private readonly IValidator<Company> _validator;
 
-        public CompanyService(ICompanyRepository companyRepository)
+        public CompanyService(ICompanyRepository companyRepository, IValidator<Company> validator)
         {
-            _companyRepository = companyRepository;
+            _companyRepository = companyRepository ?? throw new ArgumentNullException(nameof(companyRepository));
+            _validator = validator ?? throw new ArgumentNullException(nameof(validator));
         }
 
         public async Task<Company> CreateAsync(Company entity)
@@ -28,7 +33,9 @@ namespace CallManager.Service.Services
             entity.DateCreated = DateTime.UtcNow;
             entity.Situation = Domain.Enum.Situation.Active;
 
-            await ValidateAsync(entity);
+            var validationResult = await Validate(entity);
+            if (validationResult.Any())
+                throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
 
             // chama repositorio oara salvar
             return await _companyRepository.AddAsync(entity);
@@ -47,10 +54,16 @@ namespace CallManager.Service.Services
             return true;
         }
 
-        public async Task<IEnumerable<Company>> GetAllActiveAsync()
+        public async Task<IEnumerable<Company>> GetAllAsync(Expression<Func<Company, bool>> predicate)
         {
-            //Só retorna as tarefaz ativas.
-            return await _companyRepository.GetAllAsync(t => t.Situation == Situation.Active);
+            var result = await _companyRepository.GetAllAsync(predicate);
+            return result;
+        }
+
+        public async Task<Company> GetAsync(Expression<Func<Company, bool>> predicate)
+        {
+            var result = await _companyRepository.GetAsync(predicate);
+            return result;
         }
 
         public async Task<Company> GetByIdAsync(long id)
@@ -77,21 +90,28 @@ namespace CallManager.Service.Services
             existingCompany.DateModified = DateTime.UtcNow;
             existingCompany.UserIdModified = entity.UserIdModified;
 
-            await ValidateAsync(existingCompany);
+            var validationResult = await Validate(entity);
+            if (validationResult.Any())
+                throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
 
             return await _companyRepository.UpdateAsync(existingCompany);
         }
 
-        public async Task<bool> ValidateAsync(Company entity)
+        public async Task<List<ValidationFailure>> Validate(Company entity)
         {
-            var existingCompany = await _companyRepository.GetAllAsync(t =>
-                t.Cnpj == entity.Cnpj &&
-                t.Id != entity.Id);
+            _ = entity ?? throw new ArgumentNullException(nameof(entity));
 
-            if (existingCompany.Any())
-                throw new InvalidOperationException("A company with the same CNPJ already exists."); //Já existe uma empresa com o mesmo CNPJ.
+            var errors = new List<ValidationFailure>();
+            var validacao = _validator.Validate(entity);
 
-            return true;
+            if (!validacao.IsValid)
+                errors.AddRange(validacao.Errors);
+
+            var validation = await GetAsync(c => c.Situation == Situation.Active && c.CompanyName.ToLower().Equals(entity.CompanyName.ToLower()));
+            if (validation is { } && validation.Id > 0)
+                errors.Add(new ValidationFailure("City", "Já existe um registro igual a esse."));
+
+            return errors;
         }
     }
 }

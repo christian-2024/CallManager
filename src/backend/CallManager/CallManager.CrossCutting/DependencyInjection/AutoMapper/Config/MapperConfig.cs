@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 
 namespace CallManager.CrossCutting.DependencyInjection.AutoMapper.Config
 {
@@ -7,11 +6,7 @@ namespace CallManager.CrossCutting.DependencyInjection.AutoMapper.Config
     {
         public static IServiceCollection AddMapperConfiguration(this IServiceCollection services)
         {
-            var config = new MapperConfiguration(cfg => { cfg.AddProfile(new MappingProfile()); });
-
-            IMapper mapper = config.CreateMapper();
-
-            services.AddSingleton(mapper);
+            services.AddAutoMapper(static assemblies => { assemblies.AddProfile(new MappingProfile()); });
             return services;
         }
     }

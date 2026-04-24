@@ -2,12 +2,11 @@
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Infra.Data.EF.Repositories.Base;
 
-namespace CallManager.Infra.Data.EF.Repositories
+namespace CallManager.Infra.Data.EF.Repositories;
+
+public class UserRepository : BaseRepository<User>, IUserRepository
 {
-    public class UserRepository : BaseRepository<User>, IUserRepository
+    public UserRepository(CallManagerDbContext callManagerDbContext) : base(callManagerDbContext)
     {
-        public UserRepository(CallManagerDbContext callManagerDbContext) : base(callManagerDbContext)
-        {
-        }
     }
 }

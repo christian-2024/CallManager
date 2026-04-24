@@ -13,6 +13,9 @@ namespace CallManager.Infra.Data.EF
         //Aqui esse DbSet representa a tabela TaskManager no banco de dados, permitindo realizar operações CRUD (Create, Read, Update, Delete) nessa entidade.
         public DbSet<Ticket> Ticket => Set<Ticket>();
 
+        public DbSet<City> City => Set<City>();
+        public DbSet<State> State => Set<State>();
+
         public DbSet<Company> Company => Set<Company>();
         public DbSet<User> User => Set<User>();
 

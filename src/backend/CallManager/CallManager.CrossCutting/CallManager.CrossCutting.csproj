@@ -15,11 +15,11 @@
 	<ItemGroup>
 	  <Folder Include="DependencyInjection\DbConfig\" />
 	  <Folder Include="DependencyInjection\Validation\" />
-	  <Folder Include="DependencyInjection\Service\" />
 	  <Folder Include="DependencyInjection\Repository\" />
 	</ItemGroup>
 	<ItemGroup>
 	  <ProjectReference Include="..\CallManager.Domain\CallManager.Domain.csproj" />
+	  <ProjectReference Include="..\CallManager.Service\CallManager.Service.csproj" />
 	</ItemGroup>
 
 </Project>

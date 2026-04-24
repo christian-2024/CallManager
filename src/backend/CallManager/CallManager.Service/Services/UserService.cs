@@ -2,106 +2,113 @@
 using CallManager.Domain.Enum;
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Domain.Interfaces.Services;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentValidation;
+using FluentValidation.Results;
+using System.Linq.Expressions;
 
-namespace CallManager.Service.Services
+namespace CallManager.Service.Services;
+
+public class UserService : IUserService
 {
-    public class UserService : IUserService
+    private readonly IUserRepository _userRepository;
+    private readonly IValidator<User> _validator;
+
+    public UserService(IUserRepository userRepository, IValidator<User> validator)
     {
-        private readonly IUserRepository _userRepository;
+        _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
+        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
+    }
 
-        public UserService(IUserRepository userRepository)
-        {
-            _userRepository = userRepository;
-        }
+    public async Task<User> CreateAsync(User entity)
+    {
+        if (string.IsNullOrWhiteSpace(entity.FullName))
+            throw new ArgumentException("Name is required."); //Nome é obrigatória.
 
-        public async Task<User> CreateAsync(User entity)
-        {
-            if (string.IsNullOrWhiteSpace(entity.FullName))
-                throw new ArgumentException("Name is required."); //Nome é obrigatória.
+        if (string.IsNullOrWhiteSpace(entity.Password))
+            throw new ArgumentException("Password is required."); //Senha é obrigatório.
 
-            if (string.IsNullOrWhiteSpace(entity.Password))
-                throw new ArgumentException("Password is required."); //Senha é obrigatório.
+        if (string.IsNullOrWhiteSpace(entity.Email))
+            throw new ArgumentException("Email is required."); //Email é obrigatório.
 
-            if (string.IsNullOrWhiteSpace(entity.Email))
-                throw new ArgumentException("Email is required."); //Email é obrigatório.
+        entity.DateCreated = DateTime.UtcNow;
+        entity.Situation = Domain.Enum.Situation.Active;
 
-            entity.DateCreated = DateTime.UtcNow;
-            entity.Situation = Domain.Enum.Situation.Active;
+        var validationResult = await Validate(entity);
+        if (validationResult.Any())
+            throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
 
-            await ValidateAsync(entity);
+        // chama repositorio oara salvar
+        return await _userRepository.AddAsync(entity);
+    }
 
-            // chama repositorio oara salvar
-            return await _userRepository.AddAsync(entity);
-        }
+    public async Task<bool> DeleteAsync(long id)
+    {
+        var task = await _userRepository.GetByIdAsync(id);
 
-        public async Task<bool> DeleteAsync(long id)
-        {
-            var task = await _userRepository.GetByIdAsync(id);
+        if (task == null) return false;
 
-            if (task == null) return false;
+        task.Situation = Situation.Deleted;
+        task.DateModified = DateTime.UtcNow;
 
-            task.Situation = Situation.Deleted;
-            task.DateModified = DateTime.UtcNow;
+        await _userRepository.UpdateAsync(task);
+        return true;
+    }
 
-            await _userRepository.UpdateAsync(task);
-            return true;
-        }
+    public async Task<IEnumerable<User>> GetAllAsync(Expression<Func<User, bool>> predicate)
+    {
+        var result = await _userRepository.GetAllAsync(predicate);
+        return result;
+    }
 
-        public async Task<IEnumerable<User>> GetAllActiveAsync()
-        {
-            //Só retorna as tarefaz ativas.
-            return await _userRepository.GetAllAsync(t => t.Situation == Situation.Active);
-        }
+    public async Task<User> GetAsync(Expression<Func<User, bool>> predicate)
+    {
+        var result = await _userRepository.GetAsync(predicate);
+        return result;
+    }
 
-        public async Task<User> GetByIdAsync(long id)
-        {
-            return await _userRepository.GetByIdAsync(id);
-        }
+    public async Task<User> GetByIdAsync(long id)
+    {
+        return await _userRepository.GetByIdAsync(id);
+    }
 
-        public async Task<User> UpdateAsync(User entity)
-        {
-            var existingUser = await _userRepository.GetByIdAsync(entity.Id);
+    public async Task<User> UpdateAsync(User entity)
+    {
+        var existingUser = await _userRepository.GetByIdAsync(entity.Id);
 
-            if (existingUser == null)
-                throw new KeyNotFoundException("User not found."); //Usuario não encontrada.
+        if (existingUser == null)
+            throw new KeyNotFoundException("User not found."); //Usuario não encontrada.
 
-            if (existingUser.Situation == Situation.Deleted)
-                throw new InvalidOperationException("Cannot update a deleted user."); //Não é possível localizar um usuario deletado
+        if (existingUser.Situation == Situation.Deleted)
+            throw new InvalidOperationException("Cannot update a deleted user."); //Não é possível localizar um usuario deletado
 
-            existingUser.UserName = entity.UserName;
-            existingUser.FullName = entity.FullName;
-            existingUser.Email = entity.Email;
-            existingUser.Password = entity.Password;
-            existingUser.DateModified = DateTime.UtcNow;
-            existingUser.UserIdModified = entity.UserIdModified;
+        existingUser.UserName = entity.UserName;
+        existingUser.FullName = entity.FullName;
+        existingUser.Email = entity.Email;
+        existingUser.Password = entity.Password;
+        existingUser.DateModified = DateTime.UtcNow;
+        existingUser.UserIdModified = entity.UserIdModified;
 
-            await ValidateAsync(existingUser);
+        var validationResult = await Validate(entity);
+        if (validationResult.Any())
+            throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
 
-            return await _userRepository.UpdateAsync(existingUser);
-        }
+        return await _userRepository.UpdateAsync(existingUser);
+    }
 
-        public async Task<bool> ValidateAsync(User entity)
-        {
-            var existingUser = await _userRepository.GetAllAsync(t =>
-                t.Email == entity.Email &&
-                t.Id != entity.Id);
+    public async Task<List<ValidationFailure>> Validate(User entity)
+    {
+        _ = entity ?? throw new ArgumentNullException(nameof(entity));
 
-            if (existingUser.Any())
-                throw new InvalidOperationException("A user with the same email already exists."); //Já existe um usuario com esse mesmo email
+        var errors = new List<ValidationFailure>();
+        var validacao = _validator.Validate(entity);
 
-            var existingUserName = await _userRepository.GetAllAsync(t =>
-                t.UserName == entity.UserName &&
-                t.Id != entity.Id);
+        if (!validacao.IsValid)
+            errors.AddRange(validacao.Errors);
 
-            if (existingUser.Any())
-                throw new InvalidOperationException("A user with the same usernam already exists."); //Já existe um usuario com esse mesmo nome de usuario
+        var validation = await GetAsync(c => c.Situation == Situation.Active && c.UserName.ToLower().Equals(entity.UserName.ToLower()));
+        if (validation is { } && validation.Id > 0)
+            errors.Add(new ValidationFailure("City", "Já existe um registro igual a esse."));
 
-            return true;
-        }
+        return errors;
     }
 }

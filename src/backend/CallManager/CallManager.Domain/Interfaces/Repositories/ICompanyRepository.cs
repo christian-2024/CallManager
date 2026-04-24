@@ -1,9 +1,8 @@
 ﻿using CallManager.Domain.Entities;
 using CallManager.Domain.SeedWork;
 
-namespace CallManager.Domain.Interfaces.Repositories
+namespace CallManager.Domain.Interfaces.Repositories;
+
+public interface ICompanyRepository : IRepositoryBase<Company>
 {
-    public interface ICompanyRepository : IRepositoryBase<Company>
-    {
-    }
 }

@@ -1,4 +1,6 @@
-﻿namespace CallManager.Domain.SeedWork
+﻿using System.Linq.Expressions;
+
+namespace CallManager.Domain.SeedWork
 {
     public interface IServiceBase<TEntity> where TEntity : class
     {
@@ -10,8 +12,8 @@
 
         Task<TEntity> GetByIdAsync(long id);
 
-        Task<IEnumerable<TEntity>> GetAllActiveAsync();
+        Task<IEnumerable<TEntity>> GetAllAsync(Expression<Func<TEntity, bool>> predicate);
 
-        Task<bool> ValidateAsync(TEntity entity);
+        Task<TEntity> GetAsync(Expression<Func<TEntity, bool>> predicate);
     }
 }
