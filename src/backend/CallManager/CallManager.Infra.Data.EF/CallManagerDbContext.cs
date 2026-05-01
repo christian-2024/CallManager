@@ -15,7 +15,6 @@ namespace CallManager.Infra.Data.EF
 
         public DbSet<City> City => Set<City>();
         public DbSet<State> State => Set<State>();
-
         public DbSet<Company> Company => Set<Company>();
         public DbSet<User> User => Set<User>();
 

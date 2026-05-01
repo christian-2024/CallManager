@@ -1,6 +1,6 @@
 ﻿namespace CallManager.Domain.Dtos.CompanyDto;
 
-public record class CompanyRequestInsert(string CompanyName,
+public record class CompanyRequestInsertDto(string CompanyName,
                                          string SocialReason,
                                          string Cnpj,
                                          string Email,

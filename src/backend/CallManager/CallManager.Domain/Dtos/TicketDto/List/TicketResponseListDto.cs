@@ -12,6 +12,8 @@ namespace CallManager.Domain.Dtos.TicketDto.List
         /// </summary>
         public string Description { get; set; }
 
+        public string Title { get; set; }
+
         /// <summary>
         /// Data de conclusão
         /// </summary>

@@ -3,4 +3,6 @@
   <Project Path="CallManager.Domain/CallManager.Domain.csproj" />
   <Project Path="CallManager.Infra.Data.EF/CallManager.Infra.Data.EF.csproj" Id="65b1dd65-ed4f-41a6-ac54-b4d70c97ca94" />
   <Project Path="CallManager.Service/CallManager.Service.csproj" Id="9a285bd0-8637-4f3c-b7f4-e81c515be63b" />
+  <Project Path="CallManager.Shared/CallManager.Shared.csproj" Id="0b11a45e-8fbd-4241-8ef2-b086dd604a1d" />
+  <Project Path="CallManager.WebApi/CallManager.WebApi.csproj" Id="216cc99d-14c0-4d90-a237-3c51de3c42e6" />
 </Solution>

@@ -1,4 +1,5 @@
 ﻿using CallManager.Domain.Entities;
+using CallManager.Domain.Enum;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -34,7 +35,12 @@ namespace CallManager.Infra.Data.EF.Mapping
                 .HasMaxLength(100)
                 .HasComment("Empresa obrigatório máximo 100 caracteres.");
 
-            builder.Property(u => u.Description).HasMaxLength(1000).HasComment("Descrição opcional da tarefa."); ;
+            builder.Property(u => u.Description).HasMaxLength(1000).HasComment("Descrição opcional da tarefa.");
+
+            builder.Property(u => u.Title)
+                .IsRequired()
+                .HasMaxLength(200)
+                .HasComment("Título obrigatório máximo 200 caracteres.");
 
             builder.Property(u => u.DateConclusion).HasComment("Data de conclusão.");
 

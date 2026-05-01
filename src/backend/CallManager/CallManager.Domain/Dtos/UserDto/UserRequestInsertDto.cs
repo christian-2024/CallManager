@@ -1,6 +1,6 @@
 ﻿namespace CallManager.Domain.Dtos.UserDto;
 
-public record class UserRequestInsert(string UserName,
+public record class UserRequestInsertDto(string UserName,
                                       string Password,
                                       string FullName,
                                       string Email,

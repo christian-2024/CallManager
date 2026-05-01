@@ -10,6 +10,8 @@ namespace CallManager.Domain.Entities
         ///</summary>
         public string Enterprise { get; set; } = string.Empty;
 
+        public string Title { get; set; }
+
         /// <summary>
         /// Descriçao
         /// </summary>

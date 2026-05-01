@@ -1,5 +1,14 @@
+# Ignorar pastas abaixo
 .vs/
 [Bb]in/
 [Oo]bj/
 *.user
 bd/
+
+# Ignorar configurações de conexão e senhas
+**/appsettings.json
+**/appsettings.*.json
+
+
+# Ignorar configurações de execução local
+**/launchSettings.json

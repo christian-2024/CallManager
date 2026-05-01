@@ -36,8 +36,12 @@ public class CityRepository : BaseRepository<City>, ICityRepository
         return await PaginationHelperDto.CreateAsync(query, requestDto!.PageNumber, requestDto!.PageSize);
     }
 
-    public Task<City> GetAllCityByStateId(long StateId)
+    public async Task<City> GetAllCityByStateId(long StateId)
     {
-        throw new NotImplementedException();
+        var result = await _callManagerDbContext.City
+           .Include(c => c.State)
+           .Where(c => c.Situation == Situation.Active && c.Id == StateId)
+           .FirstOrDefaultAsync();
+        return result;
     }
 }

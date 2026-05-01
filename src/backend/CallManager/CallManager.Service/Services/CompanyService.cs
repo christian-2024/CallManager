@@ -1,5 +1,8 @@
-﻿using CallManager.Domain.Entities;
+﻿using AutoMapper;
+using CallManager.Domain.Dtos.CompanyDto.List;
+using CallManager.Domain.Entities;
 using CallManager.Domain.Enum;
+using CallManager.Domain.Interfaces.Pagination;
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Domain.Interfaces.Services;
 using FluentValidation;
@@ -12,11 +15,13 @@ namespace CallManager.Service.Services
     {
         private readonly ICompanyRepository _companyRepository;
         private readonly IValidator<Company> _validator;
+        private readonly IMapper _mapper;
 
-        public CompanyService(ICompanyRepository companyRepository, IValidator<Company> validator)
+        public CompanyService(ICompanyRepository companyRepository, IValidator<Company> validator, IMapper mapper)
         {
             _companyRepository = companyRepository ?? throw new ArgumentNullException(nameof(companyRepository));
             _validator = validator ?? throw new ArgumentNullException(nameof(validator));
+            _mapper = mapper;
         }
 
         public async Task<Company> CreateAsync(Company entity)
@@ -58,6 +63,17 @@ namespace CallManager.Service.Services
         {
             var result = await _companyRepository.GetAllAsync(predicate);
             return result;
+        }
+
+        public async Task<PagedListDto<CompanyResponseListDto>> GetAllCompany(CompanyRequestListDto companyRequestListDto)
+        {
+            _ = _companyRepository ?? throw new ArgumentNullException(nameof(companyRequestListDto));
+
+            var result = await _companyRepository.GetAllCompanyFilter(companyRequestListDto);
+
+            IEnumerable<CompanyResponseListDto> CompanyDto = _mapper.Map<IEnumerable<Company>, IEnumerable<CompanyResponseListDto>>(result);
+
+            return new PagedListDto<CompanyResponseListDto>(CompanyDto, companyRequestListDto.PageNumber, companyRequestListDto.PageSize, result.TotalCount);
         }
 
         public async Task<Company> GetAsync(Expression<Func<Company, bool>> predicate)

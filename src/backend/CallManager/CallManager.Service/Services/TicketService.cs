@@ -1,5 +1,8 @@
-﻿using CallManager.Domain.Entities;
+﻿using AutoMapper;
+using CallManager.Domain.Dtos.TicketDto.List;
+using CallManager.Domain.Entities;
 using CallManager.Domain.Enum;
+using CallManager.Domain.Interfaces.Pagination;
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Domain.Interfaces.Services;
 using FluentValidation.Results;
@@ -10,10 +13,12 @@ namespace CallManager.Service.Services
     public class TicketService : ITicketService
     {
         private readonly ITicketRepository _ticketRepository;
+        private readonly IMapper _mapper;
 
-        public TicketService(ITicketRepository ticketRepository)
+        public TicketService(ITicketRepository ticketRepository, IMapper mapper)
         {
             _ticketRepository = ticketRepository;
+            _mapper = mapper;
         }
 
         public async Task<Ticket> CreateAsync(Ticket entity)
@@ -53,6 +58,17 @@ namespace CallManager.Service.Services
         {
             var result = await _ticketRepository.GetAllAsync(predicate);
             return result;
+        }
+
+        public async Task<PagedListDto<TicketResponseListDto>> GetAllTicket(TicketRequestListDto requestListDto)
+        {
+            _ = _ticketRepository ?? throw new ArgumentNullException(nameof(requestListDto));
+
+            var result = await _ticketRepository.GetAllTicketFilter(requestListDto);
+
+            IEnumerable<TicketResponseListDto> TicketDto = _mapper.Map<IEnumerable<Ticket>, IEnumerable<TicketResponseListDto>>(result);
+
+            return new PagedListDto<TicketResponseListDto>(TicketDto, requestListDto.PageNumber, requestListDto.PageSize, result.TotalCount);
         }
 
         public async Task<Ticket> GetAsync(Expression<Func<Ticket, bool>> predicate)

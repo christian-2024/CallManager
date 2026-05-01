@@ -1,5 +1,9 @@
-﻿using CallManager.Domain.Entities;
+﻿using AutoMapper;
+using CallManager.Domain.Dtos.TicketDto.List;
+using CallManager.Domain.Dtos.UserDto.List;
+using CallManager.Domain.Entities;
 using CallManager.Domain.Enum;
+using CallManager.Domain.Interfaces.Pagination;
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Domain.Interfaces.Services;
 using FluentValidation;
@@ -12,11 +16,13 @@ public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
     private readonly IValidator<User> _validator;
+    private readonly IMapper _mapper;
 
-    public UserService(IUserRepository userRepository, IValidator<User> validator)
+    public UserService(IUserRepository userRepository, IValidator<User> validator, IMapper mapper)
     {
         _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
         _validator = validator ?? throw new ArgumentNullException(nameof(validator));
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(validator));
     }
 
     public async Task<User> CreateAsync(User entity)
@@ -58,6 +64,17 @@ public class UserService : IUserService
     {
         var result = await _userRepository.GetAllAsync(predicate);
         return result;
+    }
+
+    public async Task<PagedListDto<UserResponseListDto>> GetAllByFilterAsync(UserRequestListDto requestDto)
+    {
+        _ = _userRepository ?? throw new ArgumentNullException(nameof(requestDto));
+
+        var result = await _userRepository.GetAllUserFilter(requestDto);
+
+        IEnumerable<UserResponseListDto> UserDto = _mapper.Map<IEnumerable<User>, IEnumerable<UserResponseListDto>>(result);
+
+        return new PagedListDto<UserResponseListDto>(UserDto, requestDto.PageNumber, requestDto.PageSize, result.TotalCount);
     }
 
     public async Task<User> GetAsync(Expression<Func<User, bool>> predicate)

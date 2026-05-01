@@ -30,9 +30,15 @@ namespace CallManager.Infra.Data.EF.Mapping
 
             builder.Property(u => u.Cnpj).HasMaxLength(18).IsRequired();
 
+            builder.Property(u => u.Neighborhood).HasMaxLength(20).IsRequired();
+
             builder.Property(u => u.CompanyName).HasMaxLength(100).IsRequired();
 
-            builder.Property(u => u.Address).HasMaxLength(50).IsRequired();
+            builder.Property(u => u.SocialReason).HasMaxLength(100).IsRequired();
+
+            builder.Property(u => u.Email).HasMaxLength(80).IsRequired();
+
+            builder.Property(u => u.Address).HasMaxLength(100).IsRequired();
 
             builder.Property(u => u.Number).HasMaxLength(8).IsRequired();
 
@@ -43,6 +49,9 @@ namespace CallManager.Infra.Data.EF.Mapping
             builder.Property(u => u.PhoneFirst).HasMaxLength(15).IsRequired();
 
             builder.Property(u => u.PhoneSecond).HasMaxLength(15);
+
+            //Relacionamento
+            builder.HasOne(o => o.City).WithMany(c => c.Companies).HasForeignKey(c => c.CityId);
         }
     }
 }

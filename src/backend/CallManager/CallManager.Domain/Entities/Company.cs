@@ -1,4 +1,5 @@
-﻿using CallManager.Domain.SeedWork;
+﻿using CallManager.Domain.Entities;
+using CallManager.Domain.SeedWork;
 
 namespace CallManager.Domain.Entities
 {

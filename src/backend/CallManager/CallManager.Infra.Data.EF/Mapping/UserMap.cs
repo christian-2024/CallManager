@@ -34,7 +34,7 @@ namespace CallManager.Infra.Data.EF.Mapping
 
             builder.Property(u => u.FullName).HasMaxLength(100).IsRequired();
 
-            builder.Property(u => u.Email).HasMaxLength(320).IsRequired();
+            builder.Property(u => u.Email).HasMaxLength(80).IsRequired();
 
             builder.Property(u => u.LastDate).IsRequired();
         }
