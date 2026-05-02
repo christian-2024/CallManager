@@ -94,10 +94,8 @@ namespace CallManager.Service.Services
             if (existingCompany == null)
                 throw new KeyNotFoundException("Company not found."); //Empresa não encontrada.
 
-            if (existingCompany.Situation == Situation.Deleted)
-                throw new InvalidOperationException("Cannot update a completed company."); //Não é possível atualizar uma empresa deletada
-
             existingCompany.CompanyName = entity.CompanyName;
+            existingCompany.SocialReason = entity.SocialReason;
             existingCompany.Cnpj = entity.Cnpj;
             existingCompany.Address = entity.Address;
             existingCompany.PhoneFirst = entity.PhoneFirst;
@@ -105,10 +103,6 @@ namespace CallManager.Service.Services
             existingCompany.Email = entity.Email;
             existingCompany.DateModified = DateTime.UtcNow;
             existingCompany.UserIdModified = entity.UserIdModified;
-
-            var validationResult = await Validate(entity);
-            if (validationResult.Any())
-                throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
 
             return await _companyRepository.UpdateAsync(existingCompany);
         }

@@ -30,7 +30,7 @@ namespace CallManager.Infra.Data.EF.Mapping
 
             builder.Property(u => u.Cnpj).HasMaxLength(18).IsRequired();
 
-            builder.Property(u => u.Neighborhood).HasMaxLength(20).IsRequired();
+            builder.Property(u => u.Neighborhood).HasMaxLength(20);
 
             builder.Property(u => u.CompanyName).HasMaxLength(100).IsRequired();
 
@@ -42,7 +42,7 @@ namespace CallManager.Infra.Data.EF.Mapping
 
             builder.Property(u => u.Number).HasMaxLength(8).IsRequired();
 
-            builder.Property(u => u.Complement).HasMaxLength(10).IsRequired();
+            builder.Property(u => u.Complement).HasMaxLength(10);
 
             builder.Property(u => u.ZipCode).HasMaxLength(9).IsRequired();
 

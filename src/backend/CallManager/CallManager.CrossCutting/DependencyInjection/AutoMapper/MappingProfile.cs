@@ -33,6 +33,9 @@ public class MappingProfile : Profile
 
         #region City
 
+        CreateMap<City, CityResponseListDto>();
+        CreateMap<City, CityDto>().ReverseMap();
+        CreateMap<City, CityResponseDto>().ReverseMap();
         CreateMap<City, CityRequestListDto>().ReverseMap();
         CreateMap<City, CityRequestInsertDto>().ReverseMap();
         CreateMap<City, CityRequestUpdateDto>().ReverseMap();
@@ -41,6 +44,8 @@ public class MappingProfile : Profile
 
         #region User
 
+        CreateMap<User, UserResponseListDto>();
+        CreateMap<User, UserResponseDto>().ReverseMap();
         CreateMap<User, UserRequestListDto>().ReverseMap();
         CreateMap<User, UserRequestInsertDto>().ReverseMap();
         CreateMap<User, UserRequestUpdateDto>().ReverseMap();
@@ -49,6 +54,9 @@ public class MappingProfile : Profile
 
         #region State
 
+        CreateMap<State, StateOfCitiesDto>().ReverseMap();
+        CreateMap<State, StateResponseListDto>();
+        CreateMap<State, StateResponseDto>().ReverseMap();
         CreateMap<State, StateRequestListDto>().ReverseMap();
         CreateMap<State, StateRequestInsertDto>().ReverseMap();
         CreateMap<State, StateRequestUpdateDto>().ReverseMap();
@@ -57,6 +65,8 @@ public class MappingProfile : Profile
 
         #region Company
 
+        CreateMap<Company, CompanyResponseListDto>();
+        CreateMap<Company, CompanyResponseDto>().ReverseMap();
         CreateMap<Company, CompanyRequestListDto>().ReverseMap();
         CreateMap<Company, CompanyRequestInsertDto>().ReverseMap();
         CreateMap<Company, CompanyRequestUpdateDto>().ReverseMap();

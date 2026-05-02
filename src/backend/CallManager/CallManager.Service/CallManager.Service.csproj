@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CallManager.Domain\CallManager.Domain.csproj" />
+    <ProjectReference Include="..\CallManager.Shared\CallManager.Shared.csproj" />
   </ItemGroup>
 
 </Project>

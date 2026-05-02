@@ -27,7 +27,7 @@ public class UserController : Controller
         _mapper = mapper;
     }
 
-    [HttpGet(Name = "get-all-users")]
+    [HttpGet("get-all-users", Name = "get-all-users")]
     [SwaggerOperation(Summary = "Obtém uma lista de usuários de acordo com a paginação informada", Description = "Retorna uma lista completa de usuários.")]
     [SwaggerResponse(200, "A lista de usuários foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -53,7 +53,7 @@ public class UserController : Controller
         }
     }
 
-    [HttpGet("get-user")]
+    [HttpGet("get-user", Name = "get-user")]
     [SwaggerOperation(Summary = "Obtém um usuário de acordo com o id.")]
     [SwaggerResponse(200, "O usuário foi retornado com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -78,7 +78,7 @@ public class UserController : Controller
         }
     }
 
-    [HttpPost(Name = "create-user")]
+    [HttpPost("create-user", Name = "create-user")]
     [SwaggerOperation(Summary = "Cria um usuário.")]
     [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -109,7 +109,7 @@ public class UserController : Controller
         return Ok();
     }
 
-    [HttpPut(Name = "update-user")]
+    [HttpPut("update-user", Name = "update-user")]
     [SwaggerOperation(Summary = "Atualiza um usuário.")]
     [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -148,7 +148,7 @@ public class UserController : Controller
         return Ok();
     }
 
-    [HttpDelete(Name = "delete-user")]
+    [HttpDelete("delete-user", Name = "delete-user")]
     [SwaggerOperation(Summary = "Deleta um usuário.")]
     [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

@@ -1,13 +1,15 @@
 ﻿using AutoMapper;
-using CallManager.Domain.Dtos.TicketDto.List;
+using CallManager.Domain.Dtos.Auth;
 using CallManager.Domain.Dtos.UserDto.List;
 using CallManager.Domain.Entities;
 using CallManager.Domain.Enum;
 using CallManager.Domain.Interfaces.Pagination;
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Domain.Interfaces.Services;
+using CallManager.Shared.Jwt;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.Extensions.Options;
 using System.Linq.Expressions;
 
 namespace CallManager.Service.Services;
@@ -17,12 +19,14 @@ public class UserService : IUserService
     private readonly IUserRepository _userRepository;
     private readonly IValidator<User> _validator;
     private readonly IMapper _mapper;
+    private readonly AppSettings _appSettings;
 
-    public UserService(IUserRepository userRepository, IValidator<User> validator, IMapper mapper)
+    public UserService(IUserRepository userRepository, IValidator<User> validator, IMapper mapper, IOptions<AppSettings> appSettings)
     {
         _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
         _validator = validator ?? throw new ArgumentNullException(nameof(validator));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(validator));
+        _appSettings = appSettings.Value;
     }
 
     public async Task<User> CreateAsync(User entity)
@@ -38,10 +42,6 @@ public class UserService : IUserService
 
         entity.DateCreated = DateTime.UtcNow;
         entity.Situation = Domain.Enum.Situation.Active;
-
-        var validationResult = await Validate(entity);
-        if (validationResult.Any())
-            throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
 
         // chama repositorio oara salvar
         return await _userRepository.AddAsync(entity);
@@ -105,27 +105,49 @@ public class UserService : IUserService
         existingUser.DateModified = DateTime.UtcNow;
         existingUser.UserIdModified = entity.UserIdModified;
 
-        var validationResult = await Validate(entity);
-        if (validationResult.Any())
-            throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
-
         return await _userRepository.UpdateAsync(existingUser);
     }
 
-    public async Task<List<ValidationFailure>> Validate(User entity)
+    public async Task<AuthenticateResponse> ValidateLoginAsync(AuthenticateRequest authenticateRequest)
     {
-        _ = entity ?? throw new ArgumentNullException(nameof(entity));
+        _ = authenticateRequest ?? throw new ArgumentNullException(nameof(authenticateRequest));
 
-        var errors = new List<ValidationFailure>();
-        var validacao = _validator.Validate(entity);
+        var listaErros = new List<ValidationFailure>();
 
-        if (!validacao.IsValid)
-            errors.AddRange(validacao.Errors);
+        if (string.IsNullOrEmpty(authenticateRequest.Login) && string.IsNullOrEmpty(authenticateRequest.Password))
+        {
+            listaErros.Add(new ValidationFailure("Autenticação", "Por favor, preencher todos os dados para realização do login."));
+            throw new ValidationException(listaErros);
+        }
 
-        var validation = await GetAsync(c => c.Situation == Situation.Active && c.UserName.ToLower().Equals(entity.UserName.ToLower()));
-        if (validation is { } && validation.Id > 0)
-            errors.Add(new ValidationFailure("City", "Já existe um registro igual a esse."));
+        if (!long.TryParse(authenticateRequest.Login, out _))
+        {
+            listaErros.Add(new ValidationFailure("Autenticação", "Entrada inválida: deve conter apenas números."));
+            throw new ValidationException(listaErros);
+        }
 
-        return errors;
+        var vUserMap = _mapper.Map<User>(authenticateRequest);
+        var loginWithoutSpaces = authenticateRequest.Login;
+
+        vUserMap.Password = authenticateRequest.Password;
+
+        var userValidat = await _userRepository.ValidateLoginAsync(vUserMap);
+
+        if (userValidat is null || userValidat.Id == 0)
+            listaErros.Add(new ValidationFailure("Autenticação", "Nome de usuário ou senha incorretos!"));
+
+        if (userValidat != null && userValidat.Situation == Situation.Deleted)
+            listaErros.Add(new ValidationFailure("Autenticação", "Usuário deletado!"));
+
+        var token = Common.GenerateJwtToken(userValidat!.Id, _appSettings);
+
+        var response = new AuthenticateResponse
+        {
+            Id = userValidat.Id,
+            FullName = userValidat.FullName,
+            Token = token,
+        };
+
+        return response;
     }
 }

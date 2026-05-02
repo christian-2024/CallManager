@@ -6,9 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Folder Include="Migration\" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.4" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Proxies" Version="9.0.4" />
 	  <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
@@ -24,5 +21,18 @@
     <ProjectReference Include="..\CallManager.Domain\CallManager.Domain.csproj" />
     <ProjectReference Include="..\CallManager.Shared\CallManager.Shared.csproj" />
   </ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="Seed\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Seed\Stats\Insert_Stats.sql">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="Seed\Cities\Insert_Cityes.sql">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
 
 </Project>

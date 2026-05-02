@@ -13,9 +13,6 @@
 		<PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
 	</ItemGroup>
 	<ItemGroup>
-	  <Folder Include="DependencyInjection\Validation\" />
-	</ItemGroup>
-	<ItemGroup>
 	  <ProjectReference Include="..\CallManager.Domain\CallManager.Domain.csproj" />
 	  <ProjectReference Include="..\CallManager.Infra.Data.EF\CallManager.Infra.Data.EF.csproj" />
 	  <ProjectReference Include="..\CallManager.Service\CallManager.Service.csproj" />

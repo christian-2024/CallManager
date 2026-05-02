@@ -1,0 +1,1 @@
+delete from state where Id > 0;

@@ -6,6 +6,7 @@ using CallManager.Domain.Interfaces.Pagination;
 using CallManager.Domain.Interfaces.Repositories;
 using CallManager.Infra.Data.EF.Repositories.Base;
 using CallManager.Shared.Helpers;
+using Microsoft.EntityFrameworkCore;
 
 namespace CallManager.Infra.Data.EF.Repositories;
 
@@ -34,5 +35,21 @@ public class UserRepository : BaseRepository<User>, IUserRepository
             query = query.Where(x => x.Email.Contains(requestDto.Email));
 
         return await PaginationHelperDto.CreateAsync(query, requestDto!.PageNumber, requestDto!.PageSize);
+    }
+
+    public async Task<User> ValidateLoginAsync(User user)
+    {
+        _ = user ?? throw new ArgumentNullException(nameof(user));
+
+        var validUser = await _callManagerDbContext.User.Where(c =>
+                                                                  c.Email == user.Email
+                                                                  && c.Password == user.Password
+                                                                  && c.Situation.Equals(Situation.Active)
+                                                                  && c.Password == user.Password
+                                                                  && c.Situation.Equals(Situation.Active)).FirstOrDefaultAsync();
+
+        if (validUser is { } && validUser.Id > 0)
+            return validUser;
+        return new();
     }
 }

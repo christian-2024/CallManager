@@ -2,6 +2,7 @@ using CallManager.CrossCutting.DependencyInjection.AutoMapper.Config;
 using CallManager.CrossCutting.DependencyInjection.DbConfig;
 using CallManager.CrossCutting.DependencyInjection.Repository;
 using CallManager.CrossCutting.DependencyInjection.Service;
+using CallManager.CrossCutting.DependencyInjection.Validation;
 using CallManager.Shared.Jwt;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -20,7 +21,7 @@ builder.Services.AddMySqlDependency(builder.Configuration);
 builder.Services.AddMySqlRepositoryDependency();
 builder.Services.AddServiceDependency();
 builder.Services.AddMapperConfiguration();
-//builder.Services.AddValidators();
+builder.Services.AddValidators();
 builder.Services.Configure<AppSettings>(builder.Configuration.GetSection("AppSettings"));
 
 #endregion Services
@@ -138,8 +139,6 @@ catch (Exception ex)
 
 #endregion Migrations Automatic
 
-
-
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -161,8 +160,6 @@ app.UseCors(x => x.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 //app.UseCors("AllowReactAll");
 
 #endregion Global cors policy
-
-
 
 app.UseAuthentication();
 app.UseAuthorization();

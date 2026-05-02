@@ -9,6 +9,7 @@ public static class RepositoryDependency
     public static IServiceCollection AddMySqlRepositoryDependency(this IServiceCollection services)
     {
         services.AddScoped<ICityRepository, CityRepository>();
+        services.AddScoped<IStateRepository, StateRepository>();
         services.AddScoped<ICompanyRepository, CompanyRepository>();
         services.AddScoped<ITicketRepository, TicketRepository>();
         services.AddScoped<IUserRepository, UserRepository>();

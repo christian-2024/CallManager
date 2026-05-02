@@ -25,7 +25,7 @@ public class CityController : Controller
         _mapper = mapper;
     }
 
-    [HttpGet(Name = "get-all-cities")]
+    [HttpGet("get-all-cities", Name = "get-all-cities")]
     [SwaggerOperation(Summary = "Obtém uma lista de cidades de acordo com a paginação informada", Description = "Retorna uma lista completa de cidades.")]
     [SwaggerResponse(200, "A lista de cidades foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -51,7 +51,7 @@ public class CityController : Controller
         }
     }
 
-    [HttpGet("get-cities")]
+    [HttpGet("get-cities", Name = "get-cities")]
     [SwaggerOperation(Summary = "Obtém uma cidade de acordo com o id.")]
     [SwaggerResponse(200, "A cidade foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -76,7 +76,7 @@ public class CityController : Controller
         }
     }
 
-    [HttpPost(Name = "create-cities")]
+    [HttpPost("create-cities", Name = "create-cities")]
     [SwaggerOperation(Summary = "Cria uma cidade.")]
     [ProducesResponseType(typeof(CityResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -107,7 +107,7 @@ public class CityController : Controller
         return Ok();
     }
 
-    [HttpPut(Name = "update-cities")]
+    [HttpPut("update-cities", Name = "update-cities")]
     [SwaggerOperation(Summary = "Atualiza uma cidade.")]
     [ProducesResponseType(typeof(CityResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -146,7 +146,7 @@ public class CityController : Controller
         return Ok();
     }
 
-    [HttpDelete(Name = "delete-cities")]
+    [HttpDelete("delete-cities", Name = "delete-cities")]
     [SwaggerOperation(Summary = "Deleta uma cidade.")]
     [ProducesResponseType(typeof(CityResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

@@ -27,7 +27,7 @@ public class CompanyController : Controller
         _mapper = mapper;
     }
 
-    [HttpGet(Name = "get-all-company")]
+    [HttpGet("get-all-company", Name = "get-all-company")]
     [SwaggerOperation(Summary = "Obtém uma lista de empresas de acordo com a paginação informada", Description = "Retorna uma lista completa de empresas.")]
     [SwaggerResponse(200, "A lista de empresas foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -53,7 +53,7 @@ public class CompanyController : Controller
         }
     }
 
-    [HttpGet("get-company")]
+    [HttpGet("get-company", Name = "get-company")]
     [SwaggerOperation(Summary = "Obtém uma empresa de acordo com o id.")]
     [SwaggerResponse(200, "A empresa foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -78,7 +78,7 @@ public class CompanyController : Controller
         }
     }
 
-    [HttpPost(Name = "create-company")]
+    [HttpPost("create-company", Name = "create-company")]
     [SwaggerOperation(Summary = "Cria uma empresa.")]
     [ProducesResponseType(typeof(CompanyResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -109,13 +109,13 @@ public class CompanyController : Controller
         return Ok();
     }
 
-    [HttpPut(Name = "update-company")]
+    [HttpPut("update-company", Name = "update-company")]
     [SwaggerOperation(Summary = "Atualiza uma empresa.")]
     [ProducesResponseType(typeof(CompanyResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> UpdatCompany([FromQuery] long Id, [FromBody] CompanyRequestUpdateDto requestDto)
+    public async Task<IActionResult> UpdateCompany([FromQuery] long Id, [FromBody] CompanyRequestUpdateDto requestDto)
     {
         try
         {
@@ -148,7 +148,7 @@ public class CompanyController : Controller
         return Ok();
     }
 
-    [HttpDelete(Name = "delete-company")]
+    [HttpDelete("delete-company", Name = "delete-company")]
     [SwaggerOperation(Summary = "Deleta uma empresa.")]
     [ProducesResponseType(typeof(CompanyResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

@@ -29,7 +29,7 @@ public class TicketController : Controller
         _mapper = mapper;
     }
 
-    [HttpGet(Name = "get-all-ticket")]
+    [HttpGet("get-all-ticket", Name = "get-all-ticket")]
     [SwaggerOperation(Summary = "Obtém uma lista de bilhetes(chamados) de acordo com a paginação informada", Description = "Retorna uma lista completa de bilhetes(Chamados).")]
     [SwaggerResponse(200, "A lista de bilhetes(chamados) foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -55,7 +55,7 @@ public class TicketController : Controller
         }
     }
 
-    [HttpGet("get-ticket")]
+    [HttpGet("get-ticket", Name = "get-ticket")]
     [SwaggerOperation(Summary = "Obtém uma bilhetes(chamados) de acordo com o id.")]
     [SwaggerResponse(200, "A bilhetes(chamados) foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -80,7 +80,7 @@ public class TicketController : Controller
         }
     }
 
-    [HttpPost(Name = "create-ticket")]
+    [HttpPost("create-ticket", Name = "create-ticket")]
     [SwaggerOperation(Summary = "Cria uma bilhetes(chamados).")]
     [ProducesResponseType(typeof(TicketResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -111,7 +111,7 @@ public class TicketController : Controller
         return Ok();
     }
 
-    [HttpPut(Name = "update-ticket")]
+    [HttpPut("update-ticket", Name = "update-ticket")]
     [SwaggerOperation(Summary = "Atualiza uma bilhetes(chamados).")]
     [ProducesResponseType(typeof(TicketResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -150,7 +150,7 @@ public class TicketController : Controller
         return Ok();
     }
 
-    [HttpDelete(Name = "delete-ticket")]
+    [HttpDelete("delete-ticket", Name = "delete-ticket")]
     [SwaggerOperation(Summary = "Deleta uma bilhetes(chamados).")]
     [ProducesResponseType(typeof(TicketResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

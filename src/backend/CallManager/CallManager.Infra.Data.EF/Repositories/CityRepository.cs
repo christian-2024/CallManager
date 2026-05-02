@@ -17,21 +17,19 @@ public class CityRepository : BaseRepository<City>, ICityRepository
 
     public async Task<PagedListDto<City>> GetAllByFilterAsync(CityRequestListDto requestDto)
     {
+        _ = requestDto ?? throw new ArgumentNullException(nameof(requestDto));
+
         IQueryable<City> query = _callManagerDbContext.City
             .Include(c => c.State)
-            .Where(c => c.Situation == Situation.Active)
-            .OrderByDescending(c => c.Id)
-            .Select(c => new City
-            {
-                Id = c.Id,
-                Name = c.Name,
-                State = c.State
-            });
+            .Where(c => c.Situation == requestDto.Situation);
 
         if (requestDto.StateId > 0)
-        {
             query = query.Where(c => c.StateId == requestDto.StateId);
-        }
+
+        if (!string.IsNullOrEmpty(requestDto.Name))
+            query = query.Where(c => c.Name.ToLower().Trim() == requestDto.Name.ToLower().Trim());
+
+        query = query.OrderBy(c => c.Name);
 
         return await PaginationHelperDto.CreateAsync(query, requestDto!.PageNumber, requestDto!.PageSize);
     }

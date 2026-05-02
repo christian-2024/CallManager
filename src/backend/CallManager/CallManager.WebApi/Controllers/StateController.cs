@@ -28,7 +28,7 @@ public class StateController : Controller
         _logger = logger;
     }
 
-    [HttpGet(Name = "get-all-state")]
+    [HttpGet("get-all-state", Name = "get-all-state")]
     [SwaggerOperation(Summary = "Obtém uma lista de estados de acordo com a paginação informada", Description = "Retorna uma lista completa de estados.")]
     [SwaggerResponse(200, "A lista de estados foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -54,7 +54,7 @@ public class StateController : Controller
         }
     }
 
-    [HttpGet("get-state")]
+    [HttpGet("get-state", Name = "get-state")]
     [SwaggerOperation(Summary = "Obtém um estado de acordo com o id.")]
     [SwaggerResponse(200, "O estado foi retornada com sucesso.")]
     [SwaggerResponse(404, "Nenhum item encontrado.")]
@@ -79,7 +79,7 @@ public class StateController : Controller
         }
     }
 
-    [HttpPost(Name = "create-state")]
+    [HttpPost("create-state", Name = "create-state")]
     [SwaggerOperation(Summary = "Cria um estado.")]
     [ProducesResponseType(typeof(StateResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -110,7 +110,7 @@ public class StateController : Controller
         return Ok();
     }
 
-    [HttpPut(Name = "update-state")]
+    [HttpPut("update-state", Name = "update-state")]
     [SwaggerOperation(Summary = "Atualiza um estado.")]
     [ProducesResponseType(typeof(StateResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -149,7 +149,7 @@ public class StateController : Controller
         return Ok();
     }
 
-    [HttpDelete(Name = "delete-state")]
+    [HttpDelete("delete-state", Name = "delete-state")]
     [SwaggerOperation(Summary = "Deleta uma cidade.")]
     [ProducesResponseType(typeof(CityResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
