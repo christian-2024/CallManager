@@ -325,8 +325,8 @@ namespace CallManager.Infra.Data.EF.Migrations
 
                     b.Property<string>("Password")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("varchar(8)");
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<byte>("Situation")
                         .ValueGeneratedOnAdd()

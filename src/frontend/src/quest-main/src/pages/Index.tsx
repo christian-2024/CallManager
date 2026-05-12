@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { authStorage } from "@/lib/auth";
+import { authService } from "@/services/authService";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -24,24 +25,36 @@ const Index = () => {
     return <Navigate to="/menu" replace />;
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!email.trim() || !password.trim()) {
       toast.error("Preencha e-mail e senha para continuar.");
       return;
     }
-
+    
     setIsSubmitting(true);
-
-    try {
+    // Conexão fake para simular autenticação
+    /*try {
       const name = email.split("@")[0] || "Usuário";
       authStorage.setSession({ name, email });
       toast.success("Login realizado com sucesso!");
       navigate("/menu", { replace: true });
     } finally {
       setIsSubmitting(false);
-    }
+    }*/
+
+      //Conexão via API AuthService
+      try{
+        const result = await authService.login({ email, password });
+        authStorage.setSession({ name: result.name, email: result.email, token: result.token });
+        toast.success("Login realizado com sucesso!");
+        navigate("/menu", { replace: true });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Erro ao realizar login.");
+      } finally {
+        setIsSubmitting(false);
+      }
   };
 
   return (

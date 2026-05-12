@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Building2, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -7,70 +7,139 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-type CompanyFormData = {
-  companyName: string;
-  socialReason: string;
-  clientType: "fisica" | "juridica" | "";
-  address: string;
-  number: string;
-  complement: string;
-  cnpj: string;
-  escrEstadual: string;
-  neighborhood: string;
-  zipCode: string;
-  phoneFirst: string;
-  phoneSecond: string;
-  email: string;
-};
-
-const initialFormData: CompanyFormData = {
-  companyName: "",
-  socialReason: "",
-  clientType: "juridica",
-  address: "",
-  number: "",
-  complement: "",
-  cnpj: "",
-  escrEstadual: "",
-  neighborhood: "",
-  zipCode: "",
-  phoneFirst: "",
-  phoneSecond: "",
-  email: "",
-};
+import { addressService } from "@/services/addressService";
+import { companyService } from "@/services/companyService";
+import { CityOption, StateOption } from "@/types/address";
+import { CompanyFormData, initialCompanyFormData } from "@/types/company";
+import { applyFieldMask } from "@/pages/utils/formValidation";
 
 const Companies = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState<CompanyFormData>(initialFormData);
+  const [formData, setFormData] = useState<CompanyFormData>(initialCompanyFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedJson, setSubmittedJson] = useState<string>("");
+  const isPhysicalPerson = formData.clientType === "fisica";
+  const [states, setStates] = useState<StateOption[]>([]);
+  const [cities, setCities] = useState<CityOption[]>([]);
+  const [loadingStates, setLoadingStates] = useState<boolean>(true);
+  const [loadingCities, setLoadingCities] = useState<boolean>(false);
+
+  useEffect(() => {
+    const fetchStates = async () => {
+      try {
+        setLoadingStates(true);
+        const stateData = await addressService.getStates();
+        setStates(stateData);
+      } catch (error) {
+        console.error("Erro ao buscar estados:", error);
+      } finally {
+        setLoadingStates(false);
+      }
+    };
+
+    fetchStates();
+  }, []);
+
+  const buildPayload = (data: CompanyFormData) => {
+    // Remove campos não aceitos pela API e adiciona cityId
+    const { clientType, cpf, state, city, escrEstadual, cityId, ...basePayload } = data;
+    
+    // Validar se cityId foi selecionado
+    if (!cityId) {
+      throw new Error("Por favor, selecione uma cidade");
+    }
+
+    // Monta o payload base com cityId
+    const payload: any = {
+      ...basePayload,
+      cityId,
+    };
+
+    // Adiciona CNPJ apenas se for pessoa jurídica
+    if (clientType === "juridica" && data.cnpj) {
+      payload.cnpj = data.cnpj;
+    }
+
+    return payload;
+  };
 
   const handleChange = (field: keyof CompanyFormData, value: string) => {
+    const maskedValue = applyFieldMask(field, value);
     setFormData((prev) => ({
       ...prev,
-      [field]: value,
+      [field]: maskedValue,
     }));
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleStateChange = async (stateValue: string) => {
+    handleChange("state", stateValue);
+    setFormData((prev) => ({
+      ...prev,
+      state: stateValue,
+      city: "",
+      cityId: null,
+    }));
+    setCities([]);
+
+    if (!stateValue) return;
+
+    try {
+      setLoadingCities(true);
+      const cityData = await addressService.getCitiesByState(stateValue);
+      setCities(cityData);
+    } catch (error) {
+      console.error("Erro ao buscar cidades:", error);
+      setCities([]);
+    } finally {
+      setLoadingCities(false);
+    }
+  };
+
+  const handleCityChange = (cityId: string) => {
+    // Encontra a cidade selecionada para pegar o nome e o ID
+    const selectedCity = cities.find(c => c.id === cityId);
+    
+    if (selectedCity) {
+      setFormData((prev) => ({
+        ...prev,
+        city: selectedCity.name,
+        cityId: parseInt(cityId),
+      }));
+    }
+  };
+
+  const handleClientTypeChange = (clientType: CompanyFormData["clientType"]) => {
+    setFormData((prev) => ({
+      ...prev,
+      clientType,
+      cpf: clientType === "fisica" ? prev.cpf : "",
+      cnpj: clientType === "juridica" ? prev.cnpj : "",
+      escrEstadual: clientType === "juridica" ? prev.escrEstadual : "",
+    }));
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const requiredFields: Array<keyof CompanyFormData> = [ //camos obrigatórios para validação
+    const requiredFields: Array<keyof CompanyFormData> = [
       "companyName",
       "socialReason",
       "clientType",
       "address",
       "number",
-      "cnpj",
       "neighborhood",
       "zipCode",
       "phoneFirst",
       "email",
+      isPhysicalPerson ? "cpf" : "cnpj",
     ];
 
-    const hasEmptyRequiredField = requiredFields.some((field) => !formData[field].trim());
+    const hasEmptyRequiredField = requiredFields.some((field) => {
+      const value = formData[field];
+      return typeof value === 'string' && !value.trim();
+    });
 
-    if (hasEmptyRequiredField) {
+    if (hasEmptyRequiredField || !formData.cityId) {
       toast.error("Preencha todos os campos obrigatórios para continuar.");
       return;
     }
@@ -78,10 +147,19 @@ const Companies = () => {
     setIsSubmitting(true);
 
     try {
-      // Placeholder until API integration for company creation is available.
-      console.log("Empresa cadastrada:", formData);
+      const payload = buildPayload(formData);
+      
+      // Chamada real à API para cadastrar a empresa
+      await companyService.createCompany(payload);
+      
+      setSubmittedJson(JSON.stringify(payload, null, 2));
       toast.success("Empresa cadastrada com sucesso!");
-      setFormData(initialFormData);
+      setFormData(initialCompanyFormData);
+    } catch (error) {
+      console.error("Erro ao cadastrar empresa:", error);
+      // Exibe a mensagem de erro retornada pelo backend
+      const errorMessage = error instanceof Error ? error.message : "Erro ao cadastrar empresa. Tente novamente.";
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -137,7 +215,7 @@ const Companies = () => {
                 <Label htmlFor="clientType">Tipo de Cliente *</Label>
                 <Select
                   value={formData.clientType}
-                  onValueChange={(value) => handleChange("clientType", value)}
+                  onValueChange={(value) => handleClientTypeChange(value as CompanyFormData["clientType"])}
                 >
                   <SelectTrigger id="clientType">
                     <SelectValue placeholder="Selecione o tipo de cliente" />
@@ -165,37 +243,8 @@ const Companies = () => {
                   id="number"
                   placeholder="Ex.: 123"
                   value={formData.number}
+                   maxLength={6}
                   onChange={(event) => handleChange("number", event.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="complement">Complemento</Label>
-                <Input
-                  id="complement"
-                  placeholder="Apto, sala, bloco"
-                  value={formData.complement}
-                  onChange={(event) => handleChange("complement", event.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="cnpj">CNPJ *</Label>
-                <Input
-                  id="cnpj"
-                  placeholder="000.000.000/0000-00"
-                  value={formData.cnpj}
-                  onChange={(event) => handleChange("cnpj", event.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="escrEstadual">Inscrição Estadual</Label>
-                <Input
-                  id="escrEstadual"
-                  placeholder="00.000.000.000"
-                  value={formData.escrEstadual}
-                  onChange={(event) => handleChange("escrEstadual", event.target.value)}
                 />
               </div>
 
@@ -209,32 +258,140 @@ const Companies = () => {
                 />
               </div>
 
+              {isPhysicalPerson ? (
+                <>
+                <div className="space-y-2 ">
+                  <Label htmlFor="cpf">CPF *</Label>
+                  <Input
+                    id="cpf"
+                    placeholder="000.000.000-00"
+                    value={formData.cpf}
+                    maxLength={14}
+                    onChange={(event) => handleChange("cpf", event.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                <Label htmlFor="complement">Complemento</Label>
+                <Input
+                  id="complement"
+                  placeholder="Apto, sala, bloco"
+                  value={formData.complement}
+                  onChange={(event) => handleChange("complement", event.target.value)}
+                />
+              </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="cnpj">CNPJ *</Label>
+                    <Input
+                      id="cnpj"
+                      placeholder="000.000.000/0000-00"
+                      value={formData.cnpj}
+                      maxLength={18}
+                      onChange={(event) => handleChange("cnpj", event.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="escrEstadual">Inscrição Estadual</Label>
+                    <Input
+                      id="escrEstadual"
+                      placeholder="00.000.000.000"
+                      value={formData.escrEstadual}
+                       maxLength={15}
+                      onChange={(event) => handleChange("escrEstadual", event.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                <Label htmlFor="complement">Complemento</Label>
+                <Input
+                  id="complement"
+                  placeholder="Apto, sala, bloco"
+                  value={formData.complement}
+                  onChange={(event) => handleChange("complement", event.target.value)}
+                />
+              </div>
+                </>
+              )}
+              
+              
+
               <div className="space-y-2">
                 <Label htmlFor="zipCode">CEP *</Label>
                 <Input
                   id="zipCode"
                   placeholder="00000-000"
                   value={formData.zipCode}
+                  maxLength={9}
                   onChange={(event) => handleChange("zipCode", event.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phoneFirst">Telefone 1 *</Label>
+                <Label htmlFor="state">Estado</Label>
+                <Select value={formData.state} onValueChange={handleStateChange}>
+                  <SelectTrigger id="state">
+                    <SelectValue placeholder={loadingStates ? "Carregando estados..." : "Selecione um estado"} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover z-50">
+                    {states.map((state) => (
+                      <SelectItem key={state.id} value={state.id}>
+                        {state.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="city">Cidade *</Label>
+                <Select
+                  value={formData.cityId?.toString() || ""}
+                  onValueChange={handleCityChange}
+                  disabled={!formData.state || loadingCities}
+                >
+                  <SelectTrigger id="city">
+                    <SelectValue
+                      placeholder={
+                        !formData.state
+                          ? "Selecione um estado primeiro"
+                          : loadingCities
+                          ? "Carregando cidades..."
+                          : "Selecione uma cidade"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover z-50">
+                    {cities.map((city) => (
+                      <SelectItem key={city.id} value={city.id}>
+                        {city.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phoneFirst">Telefone*</Label>
                 <Input
                   id="phoneFirst"
                   placeholder="(00) 00000-0000"
                   value={formData.phoneFirst}
+                  maxLength={14}
                   onChange={(event) => handleChange("phoneFirst", event.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phoneSecond">Telefone 2</Label>
+                <Label htmlFor="phoneSecond">Celular</Label>
                 <Input
                   id="phoneSecond"
                   placeholder="(00) 00000-0000"
                   value={formData.phoneSecond}
+                  maxLength={15}
                   onChange={(event) => handleChange("phoneSecond", event.target.value)}
                 />
               </div>

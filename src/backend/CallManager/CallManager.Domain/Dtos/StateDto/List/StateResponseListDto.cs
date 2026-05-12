@@ -2,6 +2,7 @@
 
 public class StateResponseListDto
 {
+    public long Id { get; set; }
     public string Name { get; set; }
     public string Uf { get; set; }
 
@@ -10,5 +11,4 @@ public class StateResponseListDto
     /// </summary>
     public string StateCode { get; set; }
 
-    public List<string>? Errors { get; set; } = new List<string>();
 }

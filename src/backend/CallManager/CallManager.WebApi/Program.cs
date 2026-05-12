@@ -47,6 +47,8 @@ builder.Services.AddAuthentication(options =>
         ValidIssuer = appSettings.Issuer,
         ValidateAudience = true,
         ValidAudience = appSettings.Audience,
+        ValidateLifetime = true, // Valida a expiração do token
+        ClockSkew = TimeSpan.Zero // Remove o tempo de tolerância para expiração
     };
 });
 

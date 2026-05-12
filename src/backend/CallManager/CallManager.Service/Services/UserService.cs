@@ -10,6 +10,7 @@ using CallManager.Shared.Jwt;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.Extensions.Options;
+using System.Diagnostics;
 using System.Linq.Expressions;
 
 namespace CallManager.Service.Services;
@@ -31,6 +32,9 @@ public class UserService : IUserService
 
     public async Task<User> CreateAsync(User entity)
     {
+        if (string.IsNullOrWhiteSpace(entity.UserName))
+            throw new ArgumentException("UserName is required."); //Nome de usuário é obrigatória.
+
         if (string.IsNullOrWhiteSpace(entity.FullName))
             throw new ArgumentException("Name is required."); //Nome é obrigatória.
 
@@ -40,10 +44,16 @@ public class UserService : IUserService
         if (string.IsNullOrWhiteSpace(entity.Email))
             throw new ArgumentException("Email is required."); //Email é obrigatório.
 
+        entity.Password = BCrypt.Net.BCrypt.HashPassword(entity.Password); //criptografa a senha
+
         entity.DateCreated = DateTime.UtcNow;
         entity.Situation = Domain.Enum.Situation.Active;
 
-        // chama repositorio oara salvar
+        var validationResult = await Validate(entity);
+        if (validationResult.Any())
+            throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
+
+        // chama repositorio para salvar
         return await _userRepository.AddAsync(entity);
     }
 
@@ -101,11 +111,31 @@ public class UserService : IUserService
         existingUser.UserName = entity.UserName;
         existingUser.FullName = entity.FullName;
         existingUser.Email = entity.Email;
-        existingUser.Password = entity.Password;
+
+        if (!string.IsNullOrWhiteSpace(entity.Password) && entity.Password != existingUser.Password)
+            existingUser.Password = BCrypt.Net.BCrypt.HashPassword(entity.Password); //criptografa a senha
+
         existingUser.DateModified = DateTime.UtcNow;
         existingUser.UserIdModified = entity.UserIdModified;
 
         return await _userRepository.UpdateAsync(existingUser);
+    }
+
+    public async Task<List<ValidationFailure>> Validate(User entity)
+    {
+        _ = entity ?? throw new ArgumentNullException(nameof(entity));
+
+        var errors = new List<ValidationFailure>();
+        var validacao = _validator.Validate(entity);
+
+        if (!validacao.IsValid)
+            errors.AddRange(validacao.Errors);
+
+        var validation = await GetAsync(c => c.Situation == Situation.Active && c.UserName.ToLower().Equals(entity.UserName.ToLower()));
+        if (validation is { } && validation.Id > 0)
+            errors.Add(new ValidationFailure("User", "Já existe um registro igual a esse."));
+
+        return errors;
     }
 
     public async Task<AuthenticateResponse> ValidateLoginAsync(AuthenticateRequest authenticateRequest)
@@ -114,37 +144,48 @@ public class UserService : IUserService
 
         var listaErros = new List<ValidationFailure>();
 
-        if (string.IsNullOrEmpty(authenticateRequest.Login) && string.IsNullOrEmpty(authenticateRequest.Password))
+        if (string.IsNullOrEmpty(authenticateRequest.Email) && string.IsNullOrEmpty(authenticateRequest.Password))
         {
             listaErros.Add(new ValidationFailure("Autenticação", "Por favor, preencher todos os dados para realização do login."));
             throw new ValidationException(listaErros);
         }
 
-        if (!long.TryParse(authenticateRequest.Login, out _))
+        var user = await _userRepository.GetAsync(u =>
+            u.Email.ToLower() == authenticateRequest.Email.ToLower() &&
+            u.Situation == Situation.Active);
+
+        if (user is null || user.Id == 0)
         {
-            listaErros.Add(new ValidationFailure("Autenticação", "Entrada inválida: deve conter apenas números."));
+            listaErros.Add(new ValidationFailure("Autenticação", "Usuário não encontrado!"));
             throw new ValidationException(listaErros);
         }
 
-        var vUserMap = _mapper.Map<User>(authenticateRequest);
-        var loginWithoutSpaces = authenticateRequest.Login;
+        //essa parte irá verificar se a senha está correta
+        bool isPasswordValid = BCrypt.Net.BCrypt.Verify(authenticateRequest.Password, user.Password);
 
-        vUserMap.Password = authenticateRequest.Password;
+        if (!isPasswordValid)
+        {
+            listaErros.Add(new ValidationFailure("Autenticação", "Senha ou Email incorretos!"));
+            throw new ValidationException(listaErros);
+        }
 
-        var userValidat = await _userRepository.ValidateLoginAsync(vUserMap);
-
-        if (userValidat is null || userValidat.Id == 0)
-            listaErros.Add(new ValidationFailure("Autenticação", "Nome de usuário ou senha incorretos!"));
-
-        if (userValidat != null && userValidat.Situation == Situation.Deleted)
+        if (user.Situation == Situation.Deleted)
+        {
             listaErros.Add(new ValidationFailure("Autenticação", "Usuário deletado!"));
+            throw new ValidationException(listaErros);
+        }
 
-        var token = Common.GenerateJwtToken(userValidat!.Id, _appSettings);
+        user.LastDate = DateTime.UtcNow;//atualiza a data do ultimo login
+        await _userRepository.UpdateAsync(user);
+
+        //gerador de token JWT
+        var token = Common.GenerateJwtToken(user.Id, _appSettings);
 
         var response = new AuthenticateResponse
         {
-            Id = userValidat.Id,
-            FullName = userValidat.FullName,
+            Id = user.Id,
+            FullName = user.FullName,
+            Email = user.Email,
             Token = token,
         };
 

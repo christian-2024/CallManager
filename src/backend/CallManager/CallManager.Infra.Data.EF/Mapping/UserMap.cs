@@ -30,7 +30,7 @@ namespace CallManager.Infra.Data.EF.Mapping
 
             builder.Property(u => u.UserName).HasMaxLength(60).IsRequired();
 
-            builder.Property(u => u.Password).HasMaxLength(8).IsRequired();
+            builder.Property(u => u.Password).HasMaxLength(100).IsRequired();
 
             builder.Property(u => u.FullName).HasMaxLength(100).IsRequired();
 

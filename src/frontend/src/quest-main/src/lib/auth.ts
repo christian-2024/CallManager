@@ -1,6 +1,7 @@
 export interface AuthSession {
   name: string;
   email: string;
+  token: string;
   isAuthenticated: boolean;
 }
 
@@ -27,7 +28,7 @@ export const authStorage = {
     return Boolean(this.getSession()?.isAuthenticated);
   },
 
-  setSession(data: Pick<AuthSession, "name" | "email">): AuthSession {
+  setSession(data: Pick<AuthSession, "name" | "email" | "token">): AuthSession {
     const session: AuthSession = {
       ...data,
       isAuthenticated: true,

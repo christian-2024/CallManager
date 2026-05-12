@@ -32,13 +32,13 @@ export const taskService = {
   },
 
   async getTaskById(id: number): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/ProjectTask/${id}`);
+    const response = await fetch(`${API_BASE_URL}/User/${id}`);
     if (!response.ok) throw new Error("Erro ao buscar tarefa");
     return response.json();
   },
 
   async createTask(task: CreateTaskDto): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/ProjectTask/create-task`, {
+    const response = await fetch(`${API_BASE_URL}/User/create-user`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json", ...getAuthHeader() },
@@ -49,7 +49,7 @@ export const taskService = {
   },
 
   async updateTask(task: UpdateTaskDto): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/ProjectTask/update-task?Id=${task.id}`, {
+    const response = await fetch(`${API_BASE_URL}/User/update-user?Id=${task.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", ...getAuthHeader() },
       body: JSON.stringify(task),
@@ -59,7 +59,7 @@ export const taskService = {
   },
 
   async deleteTask(id: number): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/ProjectTask/delete-task?Id=${id}`, {
+    const response = await fetch(`${API_BASE_URL}/User/delete-user?Id=${id}`, {
       method: "DELETE",
     });
     if (!response.ok) throw new Error("Erro ao deletar tarefa");
