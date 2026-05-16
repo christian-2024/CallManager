@@ -566,36 +566,6 @@ npm run test
 
 ---
 
-## 🐛 Troubleshooting
-
-### **Erro de conexão com MySQL**
-
-**Sintoma:** `Unable to connect to any of the specified MySQL hosts`
-
-**Solução:**
-1. Verifique se o MySQL está rodando: `mysql -u root -p`
-2. Confirme o usuário e senha na connection string
-3. Verifique a porta (padrão: 3306)
-4. Teste a conexão com MySQL Workbench
-
-### **Erro ao aplicar migrations**
-
-**Sintoma:** `No migrations found`
-
-**Solução:**
-1. Execute na pasta correta (CallManager.WebApi)
-2. Verifique se o projeto de Startup está correto
-3. Tente: `dotnet ef migrations add Initial`
-
-### **CORS Error no Frontend**
-
-**Sintoma:** `Access to XMLHttpRequest blocked by CORS policy`
-
-**Solução:**
-1. Verifique se o backend está rodando
-2. Confirme a configuração de CORS no `Program.cs`
-3. Verifique a URL da API nos serviços do frontend
-
 ### **Erro 401 Unauthorized**
 
 **Sintoma:** Requisições retornam 401 mesmo com token
@@ -618,5 +588,7 @@ npm run test
 Este projeto é proprietário e confidencial. Todos os direitos reservados.
 
 ---
+## Evolução do Projeto
+Este projeto nasceu inicialmente como uma aplicação MVC monolítica. Para aprimorar meus conhecimentos, realizei uma refatoração completa para uma arquitetura de microsserviços/camadas, separando a API do cliente React e migrando a persistência para MySQL, aplicando padrões de Domain-Driven Design.
 
 
