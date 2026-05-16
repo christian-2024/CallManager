@@ -35,7 +35,7 @@ namespace CallManager.Service.Services
             if (string.IsNullOrWhiteSpace(entity.Address))
                 throw new ArgumentException("Address is required."); //Endereço é obrigatório.
 
-            entity.DateCreated = DateTime.UtcNow;
+            entity.DateCreated = DateTime.Now;
             entity.Situation = Domain.Enum.Situation.Active;
 
             var validationResult = await Validate(entity);
@@ -53,7 +53,7 @@ namespace CallManager.Service.Services
             if (task == null) return false;
 
             task.Situation = Situation.Deleted;
-            task.DateModified = DateTime.UtcNow;
+            task.DateModified = DateTime.Now;
 
             await _companyRepository.UpdateAsync(task);
             return true;
@@ -101,7 +101,7 @@ namespace CallManager.Service.Services
             existingCompany.PhoneFirst = entity.PhoneFirst;
             existingCompany.PhoneSecond = entity.PhoneSecond;
             existingCompany.Email = entity.Email;
-            existingCompany.DateModified = DateTime.UtcNow;
+            existingCompany.DateModified = DateTime.Now;
             existingCompany.UserIdModified = entity.UserIdModified;
 
             return await _companyRepository.UpdateAsync(existingCompany);

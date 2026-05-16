@@ -46,7 +46,7 @@ public class UserService : IUserService
 
         entity.Password = BCrypt.Net.BCrypt.HashPassword(entity.Password); //criptografa a senha
 
-        entity.DateCreated = DateTime.UtcNow;
+        entity.DateCreated = DateTime.Now;
         entity.Situation = Domain.Enum.Situation.Active;
 
         var validationResult = await Validate(entity);
@@ -64,7 +64,7 @@ public class UserService : IUserService
         if (task == null) return false;
 
         task.Situation = Situation.Deleted;
-        task.DateModified = DateTime.UtcNow;
+        task.DateModified = DateTime.Now;
 
         await _userRepository.UpdateAsync(task);
         return true;
@@ -115,7 +115,7 @@ public class UserService : IUserService
         if (!string.IsNullOrWhiteSpace(entity.Password) && entity.Password != existingUser.Password)
             existingUser.Password = BCrypt.Net.BCrypt.HashPassword(entity.Password); //criptografa a senha
 
-        existingUser.DateModified = DateTime.UtcNow;
+        existingUser.DateModified = DateTime.Now;
         existingUser.UserIdModified = entity.UserIdModified;
 
         return await _userRepository.UpdateAsync(existingUser);
@@ -175,7 +175,7 @@ public class UserService : IUserService
             throw new ValidationException(listaErros);
         }
 
-        user.LastDate = DateTime.UtcNow;//atualiza a data do ultimo login
+        user.LastDate = DateTime.Now;//atualiza a data do ultimo login
         await _userRepository.UpdateAsync(user);
 
         //gerador de token JWT

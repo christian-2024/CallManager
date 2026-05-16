@@ -29,8 +29,8 @@ export const companyService = {
     return response.json();
   },
 
-  async getAllCompanies(): Promise<any[]> {
-    const response = await fetch(`${API_BASE_URL}/Company/get-all-companies`, {
+  async getAllCompanies(params: { pageNumber: number; pageSize: number }): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/Company/get-all-company?pageNumber=${params.pageNumber}&pageSize=${params.pageSize}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",

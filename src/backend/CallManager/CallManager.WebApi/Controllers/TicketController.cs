@@ -1,12 +1,10 @@
 ﻿using AutoMapper;
-using CallManager.Domain.Dtos.CompanyDto;
 using CallManager.Domain.Dtos.Pagination;
 using CallManager.Domain.Dtos.TicketDto;
 using CallManager.Domain.Dtos.TicketDto.List;
 using CallManager.Domain.Entities;
 using CallManager.Domain.Enum;
 using CallManager.Domain.Interfaces.Services;
-using CallManager.Service.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Serilog;

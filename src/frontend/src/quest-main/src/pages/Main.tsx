@@ -2,12 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { taskService } from "@/services/taskService";
+import { companyService } from "@/services/companyService";
 import { Task, TaskStatus, CreateTaskDto, UpdateTaskDto } from "@/types/task";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -225,6 +233,13 @@ const Main = () => {
     queryKey: ["tasks"],
     queryFn: taskService.getAllTasks,
   });
+
+  const { data: companiesResponse } = useQuery({
+    queryKey: ["companies"],
+    queryFn: () => companyService.getAllCompanies({ pageNumber: 1, pageSize: 100 }),
+  });
+
+  const companies = companiesResponse?.items || [];
 
   const createMutation = useMutation({
     mutationFn: taskService.createTask,
@@ -590,12 +605,21 @@ const Main = () => {
                   <div className="grid gap-5 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="cliente">Cliente</Label>
-                      <Input
-                        id="cliente"
-                        placeholder="Digite o nome do cliente"
+                      <Select
                         value={requestForm.empresa}
-                        onChange={(event) => updateRequestField("empresa", event.target.value)}
-                      />
+                        onValueChange={(value) => updateRequestField("empresa", value)}
+                      >
+                        <SelectTrigger id="cliente">
+                          <SelectValue placeholder="Selecione um cliente" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {companies.map((company: any) => (
+                            <SelectItem key={company.id} value={company.companyName}>
+                              {company.companyName}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     <div className="space-y-2">

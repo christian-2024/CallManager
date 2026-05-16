@@ -40,7 +40,7 @@ public class CityService : ICityService
         if (task == null) return false;
 
         task.Situation = Situation.Deleted;
-        task.DateModified = DateTime.UtcNow;
+        task.DateModified = DateTime.Now;
 
         await _cityRepository.UpdateAsync(task);
         return true;

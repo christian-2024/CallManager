@@ -36,7 +36,7 @@ public class StateService : IStateService
         if (task == null) return false;
 
         task.Situation = Situation.Deleted;
-        task.DateModified = DateTime.UtcNow;
+        task.DateModified = DateTime.Now;
 
         await _stateRepository.UpdateAsync(task);
         return true;

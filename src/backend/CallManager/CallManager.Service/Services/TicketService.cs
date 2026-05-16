@@ -29,7 +29,7 @@ namespace CallManager.Service.Services
             if (string.IsNullOrWhiteSpace(entity.Description))
                 throw new ArgumentException("Description is required."); //Descrição é obrigatório.
 
-            entity.DateCreated = DateTime.UtcNow;
+            entity.DateCreated = DateTime.Now;
             entity.Status = Domain.Enum.Status.Open;
             entity.Situation = Domain.Enum.Situation.Active;
 
@@ -48,7 +48,7 @@ namespace CallManager.Service.Services
             if (task == null) return false;
 
             task.Situation = Situation.Deleted;
-            task.DateModified = DateTime.UtcNow;
+            task.DateModified = DateTime.Now;
 
             await _ticketRepository.UpdateAsync(task);
             return true;
@@ -93,7 +93,7 @@ namespace CallManager.Service.Services
                 throw new InvalidOperationException("Cannot update a completed task and supervisor."); //Não é possível atualizar uma tarefa concluída pelo Supervisor.
 
             existingTask.Description = entity.Description;
-            existingTask.DateModified = DateTime.UtcNow;
+            existingTask.DateModified = DateTime.Now;
             existingTask.UserIdModified = entity.UserIdModified;
 
             var validationResult = await Validate(existingTask);
@@ -115,7 +115,7 @@ namespace CallManager.Service.Services
             if (existingTask.Any())
                 validationFailures.Add(new ValidationFailure(nameof(entity.Enterprise), "A task with the same enterprise and description already exists.")); //Já existe uma tarefa com a mesma empresa e descrição.
 
-            if (entity.DateConclusion.HasValue && entity.DateConclusion.Value < DateTime.UtcNow)
+            if (entity.DateConclusion.HasValue && entity.DateConclusion.Value < DateTime.Now)
                 validationFailures.Add(new ValidationFailure(nameof(entity.DateConclusion), "Date of conclusion cannot be in the past.")); //A data de conclusão não pode ser no passado.
 
             return validationFailures;
