@@ -28,13 +28,17 @@ namespace CallManager.Infra.Data.EF.Mapping
 
             #endregion Default
 
-            builder.Property(u => u.Cnpj).HasMaxLength(18).IsRequired();
+            builder.Property(u => u.Cnpj).HasMaxLength(18);
+
+            builder.Property(u => u.Cpf).HasMaxLength(14);
+
+            builder.Property(u => u.StateRegistration).HasMaxLength(20);
 
             builder.Property(u => u.Neighborhood).HasMaxLength(20);
 
             builder.Property(u => u.CompanyName).HasMaxLength(100).IsRequired();
 
-            builder.Property(u => u.SocialReason).HasMaxLength(100).IsRequired();
+            builder.Property(u => u.SocialReason).HasMaxLength(100);
 
             builder.Property(u => u.Email).HasMaxLength(80).IsRequired();
 
@@ -52,6 +56,9 @@ namespace CallManager.Infra.Data.EF.Mapping
 
             //Relacionamento
             builder.HasOne(o => o.City).WithMany(c => c.Companies).HasForeignKey(c => c.CityId);
+
+            //Enum
+            builder.Property(u => u.ClientType).IsRequired().HasDefaultValueSql("0");
         }
     }
 }

@@ -61,12 +61,12 @@ type MaterialItem = {
 };
 
 type RequestFormState = {
-  empresa: string;
-  titulo: string;
-  tecnicoNome: string;
-  ocorrencia: string;
-  servicosExecutados: string;
-  materiais: MaterialItem[];
+  enterprise: string;
+  title: string;
+  technicianName: string;
+  occurrence: string;
+  executedServices: string;
+  materials: MaterialItem[];
 };
 
 const DESCRIPTION_LABELS = {
@@ -85,12 +85,12 @@ const createEmptyMaterial = (id: number): MaterialItem => ({
 });
 
 const createEmptyRequestForm = (): RequestFormState => ({
-  empresa: "",
-  titulo: "",
-  tecnicoNome: "",
-  ocorrencia: "",
-  servicosExecutados: "",
-  materiais: [createEmptyMaterial(1)],
+  enterprise: "",
+  title: "",
+  technicianName: "",
+  occurrence: "",
+  executedServices: "",
+  materials: [createEmptyMaterial(1)],
 });
 
 const parseCurrencyInput = (value: string) => {
@@ -120,7 +120,7 @@ const hasMaterialContent = (material: MaterialItem) =>
   );
 
 const serializeDescription = (form: RequestFormState) => {
-  const materials = form.materiais
+  const materials = form.materials
     .filter(hasMaterialContent)
     .map((material) => {
       const totalItem = getMaterialTotal(material);
@@ -135,9 +135,9 @@ const serializeDescription = (form: RequestFormState) => {
     .join("\n");
 
   return [
-    form.tecnicoNome.trim() && `${DESCRIPTION_LABELS.technician} ${form.tecnicoNome.trim()}`,
-    form.ocorrencia.trim() && `${DESCRIPTION_LABELS.occurrence}\n${form.ocorrencia.trim()}`,
-    form.servicosExecutados.trim() && `${DESCRIPTION_LABELS.services}\n${form.servicosExecutados.trim()}`,
+    form.technicianName.trim() && `${DESCRIPTION_LABELS.technician} ${form.technicianName.trim()}`,
+    form.occurrence.trim() && `${DESCRIPTION_LABELS.occurrence}\n${form.occurrence.trim()}`,
+    form.executedServices.trim() && `${DESCRIPTION_LABELS.services}\n${form.executedServices.trim()}`,
     materials && `${DESCRIPTION_LABELS.materials}\n${materials}`,
   ]
     .filter(Boolean)
@@ -186,7 +186,7 @@ const parseTaskToForm = (task?: Task): RequestFormState => {
     return createEmptyRequestForm();
   }
 
-  const description = task.descricao || "";
+  const description = task.description || "";
   const tecnicoNome = description.includes(DESCRIPTION_LABELS.technician)
     ? extractSectionContent(description, DESCRIPTION_LABELS.technician, [
         DESCRIPTION_LABELS.occurrence,
@@ -208,12 +208,12 @@ const parseTaskToForm = (task?: Task): RequestFormState => {
     : [createEmptyMaterial(1)];
 
   return {
-    empresa: task.empresa || "",
-    titulo: task.titulo || "",
-    tecnicoNome,
-    ocorrencia,
-    servicosExecutados,
-    materiais,
+    enterprise: task.enterprise || "",
+    title: task.title || "",
+    technicianName: tecnicoNome,
+    occurrence: ocorrencia,
+    executedServices: servicosExecutados,
+    materials: materiais,
   };
 };
 
@@ -244,11 +244,13 @@ const Main = () => {
   const createMutation = useMutation({
     mutationFn: taskService.createTask,
     onSuccess: () => {
+      console.log('✅ Tarefa criada com SUCESSO!');
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       setIsDialogOpen(false);
       toast.success("Tarefa criada com sucesso!");
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('❌ ERRO ao criar tarefa:', error);
       toast.error("Erro ao criar tarefa. Verifique sua conexão com a API.");
     },
   });
@@ -306,8 +308,8 @@ const Main = () => {
   ];
 
   const requestMaterialsTotal = useMemo(
-    () => requestForm.materiais.reduce((sum, material) => sum + getMaterialTotal(material), 0),
-    [requestForm.materiais],
+    () => requestForm.materials.reduce((sum, material) => sum + getMaterialTotal(material), 0),
+    [requestForm.materials],
   );
 
   useEffect(() => {
@@ -317,6 +319,7 @@ const Main = () => {
   }, [editingTask, isDialogOpen]);
 
   const handleCreateTask = (data: CreateTaskDto) => {
+    console.log('🟠 Chamando createTask com:', data);
     createMutation.mutate(data);
   };
 
@@ -363,7 +366,7 @@ const Main = () => {
   ) => {
     setRequestForm((current) => ({
       ...current,
-      materiais: current.materiais.map((material) =>
+      materials: current.materials.map((material) =>
         material.id === materialId ? { ...material, [field]: value } : material,
       ),
     }));
@@ -372,49 +375,53 @@ const Main = () => {
   const handleAddMaterial = () => {
     setRequestForm((current) => ({
       ...current,
-      materiais: [...current.materiais, createEmptyMaterial(Date.now())],
+      materials: [...current.materials, createEmptyMaterial(Date.now())],
     }));
   };
 
   const handleRemoveMaterial = (materialId: number) => {
     setRequestForm((current) => {
-      const nextMaterials = current.materiais.filter((material) => material.id !== materialId);
+      const nextMaterials = current.materials.filter((material) => material.id !== materialId);
 
       return {
         ...current,
-        materiais: nextMaterials.length > 0 ? nextMaterials : [createEmptyMaterial(Date.now())],
+        materials: nextMaterials.length > 0 ? nextMaterials : [createEmptyMaterial(Date.now())],
       };
     });
   };
 
   const handleRequestSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    console.log('🟢 Formulário submetido com dados:', requestForm);
 
-    if (!requestForm.empresa.trim()) {
+    if (!requestForm.enterprise.trim()) {
       setActiveRequestTab("principal");
       toast.error("Informe o cliente.");
       return;
     }
 
-    if (!requestForm.titulo.trim()) {
+    if (!requestForm.title.trim()) {
       setActiveRequestTab("principal");
       toast.error("Informe o título.");
       return;
     }
 
     const payloadBase = {
-      empresa: requestForm.empresa.trim(),
-      titulo: requestForm.titulo.trim(),
-      descricao: serializeDescription(requestForm),
-      tecnico: editingTask?.tecnico,
+      enterprise: requestForm.enterprise.trim(),
+      title: requestForm.title.trim(),
+      description: serializeDescription(requestForm),
+      technician: requestForm.technicianName.trim() || undefined,
       status: editingTask?.status ?? TaskStatus.Pendente,
+      projectId: editingTask?.projectId ?? 0,
     };
+
+    console.log('🟡 Payload preparado:', payloadBase);
 
     if (editingTask) {
       handleUpdateTask({
         id: editingTask.id,
         ...payloadBase,
-        dataConclusao: editingTask.dataConclusao,
+        dateConclusion: editingTask.dateConclusion,
       });
       return;
     }
@@ -500,7 +507,10 @@ const Main = () => {
             ))}
           </div>
           <Button
-            onClick={() => setIsDialogOpen(true)}
+            onClick={() => {
+              console.log("🔵 Botão 'Incluir Requisição' clicado");
+              setIsDialogOpen(true);
+            }}
             size="lg"
             className="shadow-md hover:shadow-lg transition-all"
           >
@@ -539,12 +549,12 @@ const Main = () => {
                     <TableCell className="font-semibold">#{task.id}</TableCell>
                     <TableCell>
                       <p className="line-clamp-2 text-sm">
-                        {task.descricao || "Sem descrição"}
+                        {task.description || "Sem descrição"}
                       </p>
                     </TableCell>
-                    <TableCell>{task.empresa || "Não informado"}</TableCell>
-                    <TableCell>{formatDate(task.dataCriacao)}</TableCell>
-                    <TableCell>{formatDate(task.dataConclusao)}</TableCell>
+                    <TableCell>{task.enterprise || "Não informado"}</TableCell>
+                    <TableCell>{formatDate(task.dateCreated)}</TableCell>
+                    <TableCell>{formatDate(task.dateConclusion)}</TableCell>
                     <TableCell>
                       <StatusBadge status={task.status} />
                     </TableCell>
@@ -606,8 +616,8 @@ const Main = () => {
                     <div className="space-y-2">
                       <Label htmlFor="cliente">Cliente</Label>
                       <Select
-                        value={requestForm.empresa}
-                        onValueChange={(value) => updateRequestField("empresa", value)}
+                        value={requestForm.enterprise}
+                        onValueChange={(value) => updateRequestField("enterprise", value)}
                       >
                         <SelectTrigger id="cliente">
                           <SelectValue placeholder="Selecione um cliente" />
@@ -627,8 +637,8 @@ const Main = () => {
                       <Input
                         id="titulo"
                         placeholder="Digite o título da requisição"
-                        value={requestForm.titulo}
-                        onChange={(event) => updateRequestField("titulo", event.target.value)}
+                        value={requestForm.title}
+                        onChange={(event) => updateRequestField("title", event.target.value)}
                       />
                     </div>
                   </div>
@@ -638,8 +648,8 @@ const Main = () => {
                     <Input
                       id="tecnico-nome"
                       placeholder="Digite o nome do técnico"
-                      value={requestForm.tecnicoNome}
-                      onChange={(event) => updateRequestField("tecnicoNome", event.target.value)}
+                      value={requestForm.technicianName}
+                      onChange={(event) => updateRequestField("technicianName", event.target.value)}
                     />
                   </div>
 
@@ -649,8 +659,8 @@ const Main = () => {
                       id="ocorrencia"
                       placeholder="Descreva a ocorrência"
                       className="min-h-36 resize-y"
-                      value={requestForm.ocorrencia}
-                      onChange={(event) => updateRequestField("ocorrencia", event.target.value)}
+                      value={requestForm.occurrence}
+                      onChange={(event) => updateRequestField("occurrence", event.target.value)}
                     />
                   </div>
                 </TabsContent>
@@ -661,8 +671,8 @@ const Main = () => {
                     id="servicos-executados"
                     placeholder="Descreva o que foi executado"
                     className="min-h-64 resize-y"
-                    value={requestForm.servicosExecutados}
-                    onChange={(event) => updateRequestField("servicosExecutados", event.target.value)}
+                    value={requestForm.executedServices}
+                    onChange={(event) => updateRequestField("executedServices", event.target.value)}
                   />
                 </TabsContent>
 
@@ -680,7 +690,7 @@ const Main = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {requestForm.materiais.map((material) => (
+                        {requestForm.materials.map((material) => (
                           <TableRow key={material.id}>
                             <TableCell>
                               <Input

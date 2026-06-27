@@ -6,29 +6,33 @@ export enum TaskStatus {
 
 export interface Task {
   id: number;
-  empresa: string;
-  descricao?: string;
-  titulo?: string;
-  tecnico?: number;
-  dataCriacao: string;
-  dataConclusao?: string;
+  enterprise: string;
+  description?: string;
+  title?: string;
+  technician?: string;
+  dateCreated?: string;
+  dateConclusion?: string;
   status: TaskStatus;
+  projectId?: number;
 }
 
 export interface CreateTaskDto {
-  empresa: string;
-  descricao?: string;
-  titulo?: string;
-  tecnico?: number;
+  enterprise: string;
+  description?: string;
+  title?: string;
+  technician?: string;
+  dateConclusion?: string;
   status: TaskStatus;
+  projectId?: number;
 }
 
 export interface UpdateTaskDto {
   id: number;
-  empresa: string;
-  descricao?: string;
-  titulo?: string;
-  tecnico?: number;
-  dataConclusao?: string;
+  enterprise: string;
+  description?: string;
+  title?: string;
+  technician?: string;
+  dateConclusion?: string;
   status: TaskStatus;
+  projectId?: number;
 }

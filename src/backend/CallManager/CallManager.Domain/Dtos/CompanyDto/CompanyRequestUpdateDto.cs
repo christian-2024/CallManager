@@ -1,7 +1,11 @@
-﻿namespace CallManager.Domain.Dtos.CompanyDto;
+﻿using CallManager.Domain.Enum;
+
+namespace CallManager.Domain.Dtos.CompanyDto;
 
 public record class CompanyRequestUpdateDto(string CompanyName,
                                              string SocialReason,
+                                             string Cpf,
+                                             string StateRegistration,
                                              string Cnpj,
                                              string Email,
                                              string Address,
@@ -11,4 +15,5 @@ public record class CompanyRequestUpdateDto(string CompanyName,
                                              string ZipCode,
                                              string PhoneFirst,
                                              string PhoneSecond,
-                                             long CityId);
+                                             long CityId,
+                                             ClientType ClientType);

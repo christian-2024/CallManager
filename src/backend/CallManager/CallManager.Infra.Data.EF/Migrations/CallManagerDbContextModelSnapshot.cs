@@ -92,8 +92,12 @@ namespace CallManager.Infra.Data.EF.Migrations
                     b.Property<long>("CityId")
                         .HasColumnType("bigint");
 
+                    b.Property<byte>("ClientType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint unsigned")
+                        .HasDefaultValueSql("0");
+
                     b.Property<string>("Cnpj")
-                        .IsRequired()
                         .HasMaxLength(18)
                         .HasColumnType("varchar(18)");
 
@@ -105,6 +109,10 @@ namespace CallManager.Infra.Data.EF.Migrations
                     b.Property<string>("Complement")
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
+
+                    b.Property<string>("Cpf")
+                        .HasMaxLength(14)
+                        .HasColumnType("varchar(14)");
 
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("datetime(6)");
@@ -144,9 +152,12 @@ namespace CallManager.Infra.Data.EF.Migrations
                         .HasDefaultValueSql("0");
 
                     b.Property<string>("SocialReason")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
+
+                    b.Property<string>("StateRegistration")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<string>("UserIdCreated")
                         .HasMaxLength(50)

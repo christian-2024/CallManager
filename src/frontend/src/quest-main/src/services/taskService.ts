@@ -18,7 +18,7 @@ function getAuthHeader(){
 
 export const taskService = {
   async getAllTasks(): Promise<Task[]> {
-    const response = await fetch(`${API_BASE_URL}/ProjectTask/get-all-task`, {
+    const response = await fetch(`${API_BASE_URL}/Ticket/get-all-ticket`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -32,24 +32,38 @@ export const taskService = {
   },
 
   async getTaskById(id: number): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/User/${id}`);
+    const response = await fetch(`${API_BASE_URL}/Ticket/${id}`);
     if (!response.ok) throw new Error("Erro ao buscar tarefa");
     return response.json();
   },
 
   async createTask(task: CreateTaskDto): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/User/create-user`, {
+    console.log('🟣 taskService.createTask chamado com:', task);
+    console.log('🟣 URL:', `${API_BASE_URL}/Ticket/create-ticket`);
+    
+    const response = await fetch(`${API_BASE_URL}/Ticket/create-ticket`, {
       method: "POST",
       headers: { 
         "Content-Type": "application/json", ...getAuthHeader() },
       body: JSON.stringify(task),
     });
-    if (!response.ok) throw new Error("Erro ao criar tarefa");
-    return response.json();
+    
+    console.log('🟣 Response status:', response.status);
+    console.log('🟣 Response ok:', response.ok);
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('🔴 Erro na resposta:', errorText);
+      throw new Error("Erro ao criar tarefa");
+    }
+    
+    const result = await response.json();
+    console.log('🟣 Resposta do backend:', result);
+    return result;
   },
 
   async updateTask(task: UpdateTaskDto): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/User/update-user?Id=${task.id}`, {
+    const response = await fetch(`${API_BASE_URL}/Ticket/update-user?Id=${task.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", ...getAuthHeader() },
       body: JSON.stringify(task),
@@ -59,7 +73,7 @@ export const taskService = {
   },
 
   async deleteTask(id: number): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/User/delete-user?Id=${id}`, {
+    const response = await fetch(`${API_BASE_URL}/Ticket/delete-user?Id=${id}`, {
       method: "DELETE",
     });
     if (!response.ok) throw new Error("Erro ao deletar tarefa");

@@ -29,11 +29,20 @@ namespace CallManager.Service.Services
             if (string.IsNullOrWhiteSpace(entity.CompanyName))
                 throw new ArgumentException("Company name is required."); //Nome da compania é obrigatória.
 
-            if (string.IsNullOrWhiteSpace(entity.Cnpj))
-                throw new ArgumentException("Cnpj is required."); //Cnpj é obrigatório.
-
             if (string.IsNullOrWhiteSpace(entity.Address))
                 throw new ArgumentException("Address is required."); //Endereço é obrigatório.
+
+            if (entity.ClientType == ClientType.PhysicalPerson) // Pessoa Física
+            {
+                if (string.IsNullOrWhiteSpace(entity.Cpf))
+                    throw new ArgumentException("Cpf is required."); //Cpf é obrigatório.
+            }
+            else if (entity.ClientType == ClientType.LegalPerson) // Pessoa Jurídica
+
+            {
+                if (string.IsNullOrWhiteSpace(entity.Cnpj))
+                    throw new ArgumentException("Cnpj is required."); //Cnpj é obrigatório.
+            }
 
             entity.DateCreated = DateTime.Now;
             entity.Situation = Domain.Enum.Situation.Active;
@@ -42,7 +51,7 @@ namespace CallManager.Service.Services
             if (validationResult.Any())
                 throw new InvalidOperationException(string.Join("; ", validationResult.Select(v => v.ErrorMessage)));
 
-            // chama repositorio oara salvar
+            // chama repositorio para salvar
             return await _companyRepository.AddAsync(entity);
         }
 
